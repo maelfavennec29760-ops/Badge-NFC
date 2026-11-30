@@ -1,0 +1,25 @@
+# Secrets
+.env
+*.env.local
+
+# Java / Maven (backend + gateway)
+target/
+*.class
+*.log
+hs_err_pid*
+
+# Node / Vite (frontend)
+node_modules/
+dist/
+.vite/
+
+# SQLite local de la passerelle
+*.db
+*.sqlite
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
