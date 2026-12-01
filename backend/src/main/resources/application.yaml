@@ -16,3 +16,11 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    duree-minutes: 60
+  admin:
+    identifiant: ${ADMIN_IDENTIFIANT}
+    mot-de-passe: ${ADMIN_MOT_DE_PASSE}
