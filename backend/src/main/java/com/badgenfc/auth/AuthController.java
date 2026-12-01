@@ -2,11 +2,12 @@ package com.badgenfc.auth;
 
 import com.badgenfc.error.IdentifiantsInvalidesException;
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -32,5 +33,11 @@ public class AuthController {
                 .orElseThrow(IdentifiantsInvalidesException::new);
 
         return new LoginResponse(tokenService.generer(admin.getIdentifiant()));
+    }
+
+    // GET /api/auth/moi : renvoie l'admin connecté (route protégée)
+    @GetMapping("/moi")
+    public Map<String, String> moi(@AuthenticationPrincipal Jwt jwt) {
+        return Map.of("Identifiant", jwt.getSubject());
     }
 }
