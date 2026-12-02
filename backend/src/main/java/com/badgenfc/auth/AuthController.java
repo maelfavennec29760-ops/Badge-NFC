@@ -1,6 +1,7 @@
 package com.badgenfc.auth;
 
 import com.badgenfc.error.IdentifiantsInvalidesException;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,6 +26,7 @@ public class AuthController {
     }
 
     // POST /api/auth/login : vérifie les identifiants et renvoie un token
+    @SecurityRequirements
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest requete) {
         AdminUser admin = adminUserRepository.findByIdentifiant(requete.identifiant())
