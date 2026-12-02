@@ -14,4 +14,6 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> 
     // Verifier qu'il existe un utilisateur qui à ce rôle
     boolean existsByRoleId(Long roleId);
 
+    boolean existsByPortesEnExceptionId(Long porteId);
+
 }
