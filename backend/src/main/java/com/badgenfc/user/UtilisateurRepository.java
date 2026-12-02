@@ -10,4 +10,8 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> 
 
     // Vérfier qu'un matricule est libre avant de créer un salarié (erreur 409 sinon)
     boolean existsByMatricule(String matricule);
+
+    // Verifier qu'il existe un utilisateur qui à ce rôle
+    boolean existsByRoleId(Long roleId);
+
 }
