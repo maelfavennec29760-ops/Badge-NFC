@@ -30,3 +30,5 @@ app:
     mot-de-passe: ${ADMIN_MOT_DE_PASSE}
   photos:
     dossier: uploads/photos
+  badge:
+    secret: ${BADGE_SECRET}
