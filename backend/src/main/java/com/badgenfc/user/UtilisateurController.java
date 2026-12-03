@@ -1,11 +1,17 @@
 package com.badgenfc.user;
 
+import org.springframework.core.io.Resource;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.nio.file.Path;
 import jakarta.validation.Valid;
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -77,5 +83,30 @@ public class UtilisateurController {
     @DeleteMapping("/{id}/portes/{porteId}")
     public UtilisateurResponse retirerPorte(@PathVariable Long id, @PathVariable Long porteId) {
         return utilisateurService.retirerPorte(id, porteId);
+    }
+
+    @Operation(summary = "Envoyer ou remplacer la photo d'un utilisateur (JPEG ou PNG, 2 Mo max)")
+    @ApiResponse(responseCode = "200", description = "Photo enregistrée")
+    @ApiResponse(responseCode = "400", description = "Fichier vide, ou ni JPEG ni PNG")
+    @ApiResponse(responseCode = "404", description = "Utilisateur introuvable")
+    @ApiResponse(responseCode = "413", description = "Fichier trop gros")
+    @PostMapping(value = "/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public UtilisateurResponse changerPhoto(@PathVariable Long id, @RequestParam("fichier")MultipartFile fichier) {
+        return utilisateurService.changerPhoto(id, fichier);
+    }
+
+    @Operation(summary = "Afficher la photo d'un utilisateur")
+    @ApiResponse(responseCode = "200", description = "L'image")
+    @ApiResponse(responseCode = "404", description = "Utilisateur introuvable, ou sans photo")
+    @GetMapping("/{id}/photo")
+    public ResponseEntity<Resource> photo(@PathVariable Long id) {
+        Path chemin = utilisateurService.cheminPhoto(id);
+        // Le type est déduit de l'extension, qu'on a nous-même choisie à l'enregistrement
+        MediaType type = chemin.toString().endsWith(".png")
+                ? MediaType.IMAGE_PNG
+                : MediaType.IMAGE_JPEG;
+        return ResponseEntity.ok()
+                .contentType(type)
+                .body(new FileSystemResource(chemin));
     }
 }

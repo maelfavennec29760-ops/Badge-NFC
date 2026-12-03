@@ -6,7 +6,10 @@ import com.badgenfc.error.ConflitException;
 import com.badgenfc.error.RessourceIntrouvableException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.file.Path;
 import java.util.List;
 
 @Service
@@ -14,11 +17,13 @@ public class UtilisateurService {
     private final UtilisateurRepository utilisateurRepository;
     private final RoleRepository roleRepository;
     private final PorteRepository porteRepository;
+    private final PhotoStockage photoStockage;
 
-    public UtilisateurService(UtilisateurRepository utilisateurRepository, RoleRepository roleRepository, PorteRepository porteRepository) {
+    public UtilisateurService(UtilisateurRepository utilisateurRepository, RoleRepository roleRepository, PorteRepository porteRepository, PhotoStockage photoStockage) {
         this.utilisateurRepository = utilisateurRepository;
         this.roleRepository = roleRepository;
         this.porteRepository = porteRepository;
+        this.photoStockage = photoStockage;
     }
 
     // Liste tous les utilisateurs
@@ -93,6 +98,27 @@ public class UtilisateurService {
         Porte porte = chercherPorte(porteId);
         utilisateur.getPortesEnException().remove(porte);
         return UtilisateurResponse.depuis(utilisateur);
+    }
+
+    // Remplace la photo de l'utilisateur : enregistre la nouvelle, puis supprime l'ancienne
+    @Transactional
+    public UtilisateurResponse changerPhoto(Long id, MultipartFile fichier) {
+        Utilisateur utilisateur = chercher(id);
+        String anciennePhoto = utilisateur.getPhotoPath();
+        String nouvellePhoto = photoStockage.enregistrer(fichier);
+        utilisateur.setPhotoPath(nouvellePhoto);
+        photoStockage.supprimer(anciennePhoto);
+        return UtilisateurResponse.depuis(utilisateur);
+    }
+
+    // Renvoie le chemin de la photo d'un utilisateur, ou une 404 s'il n'en a pas
+    @Transactional
+    public Path cheminPhoto(Long id) {
+        Utilisateur utilisateur = chercher(id);
+        if(utilisateur.getPhotoPath() == null) {
+            throw new RessourceIntrouvableException("L'utilisateur " + id + " n'a pas de photo");
+        }
+        return photoStockage.chemin(utilisateur.getPhotoPath());
     }
 
     // Méthode interne : trouve l'utilisateur ou lève une exception 404

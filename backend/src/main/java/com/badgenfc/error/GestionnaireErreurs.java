@@ -9,6 +9,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -61,5 +62,17 @@ public class GestionnaireErreurs {
     @ExceptionHandler(IdentifiantsInvalidesException.class)
     public ProblemDetail identifiantsInvalides(IdentifiantsInvalidesException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
+    }
+
+    // 400 : fichier refusé (mauvais type, fichier vide...)
+    @ExceptionHandler(FichierInvalideException.class)
+    public ProblemDetail fichierInvalide(FichierInvalideException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    // 413 : fichier plus gros que la limite de application.yaml
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ProblemDetail fichierTropGros(MaxUploadSizeExceededException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE, "Le fichier ne doit pas dépasser 2 Mo");
     }
 }
