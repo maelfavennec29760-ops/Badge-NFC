@@ -54,10 +54,23 @@ public class Badge {
 
     // Bloque le badge : change le statut ET la date en même temps
     // Pour respecter la règle de la base (bloqué ⇔ date de bloquage)
-    public void bloquer() {
+    public void bloquer(MotifBlocage motif) {
         this.statut = StatutBadge.BLOQUE;
         this.bloqueLe = Instant.now();
+        this.motifBlocage = motif;
     }
+
+    // Débloque le badge : on remet lest trois champs dans l'état "actif"
+    public void debloquer() {
+        this.statut = StatutBadge.ACTIF;
+        this.bloqueLe = null;
+        this.motifBlocage = null;
+    }
+
+    // Raison du blocage, vide tant que le badge est actif
+    @Enumerated(EnumType.STRING)
+    @Column(length = 10)
+    private MotifBlocage motifBlocage;
 
     public Long getId() {
         return id;
@@ -82,6 +95,8 @@ public class Badge {
     public Instant getBloqueLe() {
         return bloqueLe;
     }
+
+    public MotifBlocage getMotifBlocage() { return motifBlocage; }
 
     public Utilisateur getUtilisateur() {
         return utilisateur;

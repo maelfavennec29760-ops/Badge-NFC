@@ -5,10 +5,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.util.LinkedHashMap;
@@ -74,5 +77,24 @@ public class GestionnaireErreurs {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ProblemDetail fichierTropGros(MaxUploadSizeExceededException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE, "Le fichier ne doit pas dépasser 2 Mo");
+    }
+
+    // 400 : JSON mal formé, ou valeur inconnue (ex : un motif qui n'existe pas dans l'enum)
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ProblemDetail corpsIllisible(HttpMessageNotReadableException ex) {
+        log.warn("Corps de requête illisible : {}", ex.getMostSpecificCause().getMessage());
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Le corps de la requête est invalide");
+    }
+
+    // 400 : paramètre d'URL obligatoire absent (ex : /api/badges sans utilisateurId)
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public  ProblemDetail parametreManquant(MissingServletRequestParameterException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Le paramètre < " + ex.getParameterName() + " > est obligatoire");
+    }
+
+    // 400 : paramètre d'URL du mauvais type (ex : utilisateurId=abc)
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail parametreInvalide(MethodArgumentTypeMismatchException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Le paramètre < " + ex.getName() + " > est invalide");
     }
 }
