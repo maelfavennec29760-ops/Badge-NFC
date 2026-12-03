@@ -1,0 +1,87 @@
+package com.badgenfc.user;
+
+import com.badgenfc.error.ConflitException;
+import com.badgenfc.error.RessourceIntrouvableException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+public class UtilisateurService {
+    private final UtilisateurRepository utilisateurRepository;
+    private final RoleRepository roleRepository;
+
+    public UtilisateurService(UtilisateurRepository utilisateurRepository, RoleRepository roleRepository) {
+        this.utilisateurRepository = utilisateurRepository;
+        this.roleRepository = roleRepository;
+    }
+
+    // Liste tous les utilisateurs
+    @Transactional(readOnly = true)
+    public List<UtilisateurResponse> lister() {
+        return utilisateurRepository.findAll().stream()
+                .map(UtilisateurResponse::depuis)
+                .toList();
+    }
+
+    // Renvoie un utilisateur par son id, ou une erreur 404
+    @Transactional(readOnly = true)
+    public UtilisateurResponse trouver(Long id) {
+        return UtilisateurResponse.depuis(chercher(id));
+    }
+
+    // Crée un utilisateur, ou lève une erreur 409 si le matricule est déjà pris
+    @Transactional
+    public UtilisateurResponse creer(UtilisateurRequest requete) {
+        String matricule = requete.matricule().trim();
+        if(utilisateurRepository.existsByMatricule(matricule)) {
+            throw new ConflitException("Le matricule < " + matricule + " > existe déjà");
+        }
+        Role role = chercherRole(requete.roleId());
+        Utilisateur utilisateur = new Utilisateur(
+                matricule,
+                requete.nom().trim(),
+                requete.prenom().trim(),
+                role
+        );
+        utilisateur.setService(requete.service());
+        return UtilisateurResponse.depuis(utilisateurRepository.save(utilisateur));
+    }
+
+    // Modifie un utilisateur existant
+    @Transactional
+    public UtilisateurResponse modifier(Long id, UtilisateurRequest requete) {
+        Utilisateur utilisateur = chercher(id);
+        String matricule = requete.matricule().trim();
+        if(utilisateurRepository.existsByMatriculeAndIdNot(matricule, id)) {
+            throw new ConflitException("Le matricule < " + matricule + " > existe déjà");
+        }
+        utilisateur.setMatricule(matricule);
+        utilisateur.setNom(requete.nom().trim());
+        utilisateur.setPrenom(requete.prenom().trim());
+        utilisateur.setService(requete.service());
+        utilisateur.setRole(chercherRole(requete.roleId()));
+        return UtilisateurResponse.depuis(utilisateur);
+    }
+
+    // Désactive un utilisateur : on ne le supprime jamais, pour garder l'historique des passages
+    @Transactional
+    public UtilisateurResponse desactiver(Long id) {
+        Utilisateur utilisateur = chercher(id);
+        utilisateur.setActif(false);
+        return UtilisateurResponse.depuis(utilisateur);
+    }
+
+    // Méthode interne : trouve l'utilisateur ou lève une exception 404
+    private Utilisateur chercher(Long id) {
+        return utilisateurRepository.findById(id)
+                .orElseThrow(() -> new RessourceIntrouvableException("Utilisateur " + id + " introuvable"));
+    }
+
+    // Méthode interne : trouve le rôle ou lève une exception 404
+    private Role chercherRole(Long roleId) {
+        return roleRepository.findById(roleId)
+                .orElseThrow(() -> new RessourceIntrouvableException("Rôle " + roleId + " introuvable"));
+    }
+}
