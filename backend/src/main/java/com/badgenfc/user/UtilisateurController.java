@@ -62,4 +62,20 @@ public class UtilisateurController {
         return utilisateurService.desactiver(id);
     }
 
+
+    @Operation(summary = "Accorder une porte en exception")
+    @ApiResponse(responseCode = "200", description = "Porte ajoutée")
+    @ApiResponse(responseCode = "404", description = "Utilisateur ou porte introuvable")
+    @PostMapping("/{id}/portes/{porteId}")
+    public UtilisateurResponse ajouterPorte(@PathVariable Long id, @PathVariable Long porteId) {
+        return utilisateurService.ajouterPorte(id, porteId);
+    }
+
+    @Operation(summary = "Retirer une porte en exception")
+    @ApiResponse(responseCode = "200", description = "Porte retirée")
+    @ApiResponse(responseCode = "404", description = "Utilisateur ou porte introuvable")
+    @DeleteMapping("/{id}/portes/{porteId}")
+    public UtilisateurResponse retirerPorte(@PathVariable Long id, @PathVariable Long porteId) {
+        return utilisateurService.retirerPorte(id, porteId);
+    }
 }

@@ -1,5 +1,7 @@
 package com.badgenfc.user;
 
+import com.badgenfc.door.Porte;
+import com.badgenfc.door.PorteRepository;
 import com.badgenfc.error.ConflitException;
 import com.badgenfc.error.RessourceIntrouvableException;
 import org.springframework.stereotype.Service;
@@ -11,10 +13,12 @@ import java.util.List;
 public class UtilisateurService {
     private final UtilisateurRepository utilisateurRepository;
     private final RoleRepository roleRepository;
+    private final PorteRepository porteRepository;
 
-    public UtilisateurService(UtilisateurRepository utilisateurRepository, RoleRepository roleRepository) {
+    public UtilisateurService(UtilisateurRepository utilisateurRepository, RoleRepository roleRepository, PorteRepository porteRepository) {
         this.utilisateurRepository = utilisateurRepository;
         this.roleRepository = roleRepository;
+        this.porteRepository = porteRepository;
     }
 
     // Liste tous les utilisateurs
@@ -73,6 +77,24 @@ public class UtilisateurService {
         return UtilisateurResponse.depuis(utilisateur);
     }
 
+    // Accorde une porte en plus de celles du rôle
+    @Transactional
+    public UtilisateurResponse ajouterPorte(Long id, Long porteId) {
+        Utilisateur utilisateur = chercher(id);
+        Porte porte = chercherPorte(porteId);
+        utilisateur.getPortesEnException().add(porte);
+        return UtilisateurResponse.depuis(utilisateur);
+    }
+
+    // Retire une porte accordée en exception
+    @Transactional
+    public UtilisateurResponse retirerPorte(Long id, Long porteId) {
+        Utilisateur utilisateur = chercher(id);
+        Porte porte = chercherPorte(porteId);
+        utilisateur.getPortesEnException().remove(porte);
+        return UtilisateurResponse.depuis(utilisateur);
+    }
+
     // Méthode interne : trouve l'utilisateur ou lève une exception 404
     private Utilisateur chercher(Long id) {
         return utilisateurRepository.findById(id)
@@ -83,5 +105,11 @@ public class UtilisateurService {
     private Role chercherRole(Long roleId) {
         return roleRepository.findById(roleId)
                 .orElseThrow(() -> new RessourceIntrouvableException("Rôle " + roleId + " introuvable"));
+    }
+
+    // Méthode interne : trouve la porte ou lève une exception 404
+    private Porte chercherPorte(Long porteId) {
+        return porteRepository.findById(porteId)
+                .orElseThrow(() -> new RessourceIntrouvableException("Porte " + porteId + " introuvable"));
     }
 }
