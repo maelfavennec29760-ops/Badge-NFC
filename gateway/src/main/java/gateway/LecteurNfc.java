@@ -14,12 +14,24 @@ import java.util.Map;
 
 @Component
 public class LecteurNfc {
+
     // Commande APDU standard "donne-moi l'UID de la carte"
     private static final CommandAPDU LIRE_UID =
             new CommandAPDU(new byte[]{(byte) 0xFF, (byte) 0xCA, 0x00, 0x00, 0x00});
     private static final byte[] CLE_PAR_DEFAUT = {
             (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF,
     };
+    // État LED (voir le tabeau des bits) : le vert clignote une fois, puis retour au rouge
+    private static final int LED_VERT_PUIS_REPOS = 0xED;
+    // Le rouge clignote, puis reste allumé
+    private static final int LED_ROUGE_CLIGNOTE = 0x5D;
+    // Commande "lecteur" : désactiver le bip automatique à la détection d'une carte
+    private static final byte[] COUPER_BIP_AUTO = {(byte) 0xFF, 0x00, 0x52, 0x00, 0x00};
+    // Code Windows pour envoyer une demande directement au lecteur : SCARD_CTL_CODE(3500)
+    private static final int IOCTL_COMMANDE_LECTEUR = 0x310000 + 3500 * 4;
+    // Vrais quand le bip automatique a été couper sur le lecteur actuel
+    private boolean bipAutoCoupe;
+
     private static final Logger log = LoggerFactory.getLogger(LecteurNfc.class);
     private CardTerminal lecteur;
 
@@ -34,6 +46,8 @@ public class LecteurNfc {
                 return false;
             }
             lecteur = lecteurs.getFirst();
+            bipAutoCoupe = false;
+            couperBipAutomatique();
             return true;
         } catch (CardException | NoSuchAlgorithmException e) {
             return false;
@@ -75,6 +89,7 @@ public class LecteurNfc {
     // Lit l'UID de la carte posée, en hexadécimal (ex : "04A2B3C4")
     public String lireUid() throws CardException {
         Card carte = lecteur.connect("*");
+        couperBipViaCarte(carte);
         try {
             ResponseAPDU reponse = carte.getBasicChannel().transmit(LIRE_UID);
             if (reponse.getSW() != 0x9000) {
@@ -123,10 +138,10 @@ public class LecteurNfc {
     // Écrit 16 octets dans un bloc de données d'une carte MIFARE Classic
     public void ecrireBloc(int bloc, byte[] donnees) throws CardException {
         // Sécurité : jamais d'écriture dans le bloc 0 (fabricant) ni dans un trailer (clé)
-        if(bloc == 0 || bloc % 4 == 3) {
+        if (bloc == 0 || bloc % 4 == 3) {
             throw new IllegalArgumentException("Écriture interdite dans le bloc " + bloc);
         }
-        if(donnees.length != 16) {
+        if (donnees.length != 16) {
             throw new IllegalArgumentException("Un bloc fait 16 octets, pas " + donnees.length);
         }
         Card carte = lecteur.connect("*");
@@ -138,6 +153,18 @@ public class LecteurNfc {
         } finally {
             carte.disconnect(false);
         }
+    }
+
+    // Badge autorisé : LED verte et un bip
+    public void signalerAutorise() throws CardException {
+        // T1 = 0,5s (vert + bip), T2 = 0,1s, 1 répétition, bip pendant T1
+        piloterLedBuzzer(LED_VERT_PUIS_REPOS, 0x05, 0x01, 0x01, 0x01);
+    }
+
+    // Badge refusé : LED rouge qui clignote et deux bips
+    public void signalerRefuse() throws CardException {
+        // T1 = 0,2s (rouge + bip), T2 = O,2s (pause), 2 bips pendant T1
+        piloterLedBuzzer(LED_ROUGE_CLIGNOTE, 0x02, 0x02, 0x02, 0x01);
     }
 
     //****** Méthode interne ******//
@@ -161,4 +188,57 @@ public class LecteurNfc {
             );
         }
     }
+
+    // PLAN A
+    // Testé le 04/12/2026 avec le pilote générique de Microsoft : ECHEC ("Unknow error 0x01", le pilote bloque les commandes directes)
+    // Devrais fonctionner avec le pilote officiel d'ACS (non vérifié). Conserver pour éviter le bip au tout premier badge sur un PC équipé
+    // de ce pilote. En cas d'échec, le plan B prend le relais
+    private void couperBipAutomatique() {
+        try {
+            Card connexionDirecte = lecteur.connect("DIRECT");
+            try {
+                connexionDirecte.transmitControlCommand(IOCTL_COMMANDE_LECTEUR, COUPER_BIP_AUTO);
+                bipAutoCoupe = true;
+            } finally {
+                connexionDirecte.disconnect(false);
+            }
+        } catch (CardException e) {
+            Throwable cause = (e.getCause() != null) ? e.getCause() : e;
+            log.warn("Impossible de couper le bip automatique : {}", cause.getMessage());
+        }
+    }
+    // PLAN B
+    // Testé le 04/12/2026 avec le pilote Microsoft : FONCTIONNE. Ce chemin passe par l'envoi normal d'une commande (transmit), que tous les pilotes
+    // acceptent. Limite : le tout premier badge déclenche encore le bip automatique, avant que la commande ait pu être envoyé
+    private void couperBipViaCarte(Card carte) {
+        if(bipAutoCoupe) {
+            return;
+        }
+        try {
+            ResponseAPDU reponse = carte.getBasicChannel().transmit(new CommandAPDU(COUPER_BIP_AUTO));
+            if(reponse.getSW1() == 0x90) {
+                bipAutoCoupe = true;
+                log.info("Bip automatique coupé (via la carte)");
+            }
+        } catch (CardException e) {
+            log.warn("Impossible de couper le bip automatique : {}", e.getMessage());
+        }
+    }
+
+    // Envoie la commande LED / buzzer au lecteur (une carte doit être posée)
+    private void piloterLedBuzzer(int etatLed, int t1, int t2, int repetitions, int buzzer) throws CardException {
+        Card carte = lecteur.connect("*");
+        try {
+            byte[] donnees = {(byte) t1, (byte) t2, (byte) repetitions, (byte) buzzer};
+            ResponseAPDU reponse = carte.getBasicChannel()
+                    .transmit(new CommandAPDU(0xFF, 0x00, 0x40, etatLed, donnees));
+            // Particularité : le lecteur répond "90" suivis de l'état des LED, et non "9000"
+            if(reponse.getSW1() != 0x90) {
+                throw new CardException("Pilotage LED/Buzzer : échec (code " + Integer.toHexString(reponse.getSW()) + ")");
+            }
+        } finally {
+            carte.disconnect(false);
+        }
+    }
+
 }

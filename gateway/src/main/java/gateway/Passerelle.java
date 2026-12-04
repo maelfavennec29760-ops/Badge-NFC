@@ -47,6 +47,13 @@ public class Passerelle implements CommandLineRunner {
                     String uid = lecteur.lireUid();
                     log.info("Carte détectée : UID {}", uid);
                     log.info("Type de carte : {}", lecteur.typeCarte());
+                    if("MIFARE Classic 1K".equals(lecteur.typeCarte())) {
+                        log.info("Accès autorisé");
+                        lecteur.signalerAutorise();
+                    } else {
+                        log.info("Accès refusé");
+                        lecteur.signalerRefuse();
+                    }
                 } catch (CardException e) {
                     log.warn("Lecture impossible (carte retirée trop vite ?) : {}", e.getMessage());
                 }
@@ -54,6 +61,7 @@ public class Passerelle implements CommandLineRunner {
             }
         }
     }
+
 
     // Met le programme en pause pendant "ms" millisecondes
     private void pause(long ms) {
