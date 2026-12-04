@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import javax.smartcardio.CardException;
+import java.nio.charset.StandardCharsets;
 
 @Component
 @ConditionalOnProperty(name = "passerelle.lecture-active", havingValue = "true", matchIfMissing = true)
@@ -45,6 +46,7 @@ public class Passerelle implements CommandLineRunner {
                 try {
                     String uid = lecteur.lireUid();
                     log.info("Carte détectée : UID {}", uid);
+                    log.info("Type de carte : {}", lecteur.typeCarte());
                 } catch (CardException e) {
                     log.warn("Lecture impossible (carte retirée trop vite ?) : {}", e.getMessage());
                 }
