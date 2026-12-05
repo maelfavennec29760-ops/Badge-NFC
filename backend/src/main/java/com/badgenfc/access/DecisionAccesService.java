@@ -31,8 +31,9 @@ public class DecisionAccesService {
     // @param contenuBadge | Le texte lu sur la carte "uuid.signature"
     // @param uidCarte | l'UID de la puce, lu par le lecteur
     // @param porte | la porte devant laquelle le badge est présenté
+
     @Transactional(readOnly = true)
-    public DecisionAcces decider(String contenuBadge, String uidCarte, Porte porte) {
+    public DecisionAcces identifier(String contenuBadge, String uidCarte) {
         // 1 - Signature : vérifiée en mémoire, avant toute requête SQL
         Optional<String> identifiant = signature.verifier(contenuBadge);
         if (identifiant.isEmpty()) {
@@ -63,6 +64,17 @@ public class DecisionAccesService {
         if (!utilisateur.isActif()) {
             return DecisionAcces.refuse(MotifRefus.UTILISATEUR_INACTIF, utilisateur);
         }
+        return DecisionAcces.autorise(utilisateur);
+    }
+
+    @Transactional(readOnly = true)
+    public DecisionAcces decider(String contenuBadge, String uidCarte, Porte porte) {
+        // Contrôle 1 à 5 : qui se trouve devant la porte ?
+        DecisionAcces identification = identifier(contenuBadge, uidCarte);
+        if (identification.resultat() == ResultatAcces.REFUSE) {
+            return identification;
+        }
+        Utilisateur utilisateur = identification.utilisateur();
         // 6 - Droit sur cette porte ?
         if (!aLeDroit(utilisateur, porte)) {
             return DecisionAcces.refuse(MotifRefus.ACCES_NON_AUTORISE, utilisateur);
