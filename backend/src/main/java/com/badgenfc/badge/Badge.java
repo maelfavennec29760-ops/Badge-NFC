@@ -18,7 +18,7 @@ public class Badge {
     private UUID badgeUuid;
 
     // Identifiant physique sur la carte NFC, lu par le lecteur
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false, length = 20)
     private String uidCarte;
 
     // Stocké en texte ("ACTIF" / "BLOQUE") grâce à EnumType.STRING
@@ -29,6 +29,11 @@ public class Badge {
     // Date d'encodage, remplie automatiquement et jamais modifié
     @Column(nullable = false, updatable = false)
     private Instant encodeLe;
+
+    // Raison du blocage, vide tant que le badge est actif
+    @Enumerated(EnumType.STRING)
+    @Column(length = 10)
+    private MotifBlocage motifBlocage;
 
     // Date du bloquage, vide tant que le badge est actif
     private Instant bloqueLe;
@@ -66,11 +71,6 @@ public class Badge {
         this.bloqueLe = null;
         this.motifBlocage = null;
     }
-
-    // Raison du blocage, vide tant que le badge est actif
-    @Enumerated(EnumType.STRING)
-    @Column(length = 10)
-    private MotifBlocage motifBlocage;
 
     public Long getId() {
         return id;
