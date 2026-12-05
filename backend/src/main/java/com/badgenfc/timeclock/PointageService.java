@@ -1,0 +1,83 @@
+package com.badgenfc.timeclock;
+
+import com.badgenfc.access.DecisionAcces;
+import com.badgenfc.access.DecisionAccesService;
+import com.badgenfc.access.ResultatAcces;
+import com.badgenfc.gateway.Passerelle;
+import com.badgenfc.user.Utilisateur;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Optional;
+
+@Service
+public class PointageService {
+    private final PointageRepository pointageRepository;
+    private final DecisionAccesService decisionAccesService;
+    private final Duration delaiAntiDouble;
+    private final Duration seuilOubli;
+
+    public PointageService(
+            PointageRepository pointageRepository,
+            DecisionAccesService decisionAccesService,
+            @Value("${app.pointage.delai-anti-double}") Duration delaiAntiDouble,
+            @Value("${app.pointage.seuil-oubli}") Duration seuilOubli
+    ) {
+        this.pointageRepository = pointageRepository;
+        this.decisionAccesService = decisionAccesService;
+        this.delaiAntiDouble = delaiAntiDouble;
+        this.seuilOubli = seuilOubli;
+    }
+
+    // Traite un badge présenté à la pointeuse
+    @Transactional
+    public PointageResponse pointer(PointageRequest requete, Passerelle passerelle) {
+        // 1 - Doublon réseau : la pointeuse renvoie un pointage déjà reçu -> même réponse
+        Optional<Pointage> dejaRecu = pointageRepository.findByEvenementUuid(requete.evenementUuid());
+        if (dejaRecu.isPresent()) {
+            return new PointageResponse(ResultatAcces.AUTORISE, dejaRecu.get().getSens());
+        }
+        // 2 - Qui badge ? (contrôle 1 à 5, communs avec les portes)
+        DecisionAcces identification = decisionAccesService.identifier(requete.contenuBadge(), requete.uidCarte());
+        if (identification.resultat() == ResultatAcces.REFUSE) {
+            return new PointageResponse(ResultatAcces.REFUSE, null);
+        }
+        Utilisateur utilisateur = identification.utilisateur();
+        // 3 - Son dernier pointage
+        Optional<Pointage> dernier = pointageRepository.findFirstByUtilisateurIdOrderByHorodatageDesc(utilisateur.getId());
+        // 4 - Anti-double passage : rebadge dans le délai -> ignoré, on redonne le sens du pointage précédent
+        if (dernier.isPresent() && estTropProche(dernier.get(), requete.horodatage())) {
+            return new PointageResponse(ResultatAcces.AUTORISE, dernier.get().getSens());
+        }
+        // 5 - Entrée ou sortie ?
+        SensPointage sens = deduireSens(dernier, requete.horodatage());
+        // 6 - Enregistrement (horsLigne = false : pointage en direct)
+        pointageRepository.save(new Pointage(requete.evenementUuid(), requete.horodatage(), sens, false, utilisateur, passerelle));
+        return new PointageResponse(ResultatAcces.AUTORISE, sens);
+    }
+
+    // Méthode interne
+
+    // Vrai si ce badge arrive moins de "delaiAntiDouble" après le précédent
+    private boolean estTropProche(Pointage precedent, Instant horodatage) {
+        Duration ecart = Duration.between(precedent.getHorodatage(), horodatage);
+        return ecart.compareTo(delaiAntiDouble) < 0;
+    }
+
+    // Aucun pointage, ou dernier = sortie -> ENTREE
+    // Dernier = entrée, il y a moins que le seuil -> SORTIE
+    // Dernier = entrée, il y a plus que le seuil -> ENTREE (sortie oubliée)
+    private SensPointage deduireSens(Optional<Pointage> dernier, Instant horodatage) {
+        if (dernier.isEmpty() || dernier.get().getSens() == SensPointage.SORTIE) {
+            return SensPointage.ENTREE;
+        }
+        Duration depuisEntree = Duration.between(dernier.get().getHorodatage(), horodatage);
+        if (depuisEntree.compareTo(seuilOubli) > 0) {
+            return SensPointage.ENTREE;
+        }
+        return SensPointage.SORTIE;
+    }
+}

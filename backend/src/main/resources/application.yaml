@@ -32,3 +32,6 @@ app:
     dossier: uploads/photos
   badge:
     secret: ${BADGE_SECRET}
+  pointage:
+    delai-anti-double: 2m
+    seuil-oubli: 14h
