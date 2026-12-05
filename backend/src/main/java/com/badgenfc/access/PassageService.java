@@ -1,0 +1,47 @@
+package com.badgenfc.access;
+
+import com.badgenfc.door.Porte;
+import com.badgenfc.door.PorteRepository;
+import com.badgenfc.error.RessourceIntrouvableException;
+import com.badgenfc.gateway.Passerelle;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
+
+@Service
+public class PassageService {
+    private final JournalAccesRepository journalAccesRepository;
+    private final PorteRepository porteRepository;
+    private final DecisionAccesService decisionAccesService;
+
+    public PassageService(JournalAccesRepository journalAccesRepository, PorteRepository porteRepository, DecisionAccesService decisionAccesService) {
+        this.journalAccesRepository = journalAccesRepository;
+        this.porteRepository = porteRepository;
+        this.decisionAccesService = decisionAccesService;
+    }
+
+    // Traite un passage de badge envoyé par une passerelle, en ligne
+    @Transactional
+    public PassageResponse enregistrer(PassageRequest requete, Passerelle passerelle) {
+        // 1 - Doublon : la passerelle renvoie un passage déjà reçu -> même réponse, rien de nouveau en base
+        Optional<JournalAcces> dejaRecu = journalAccesRepository.findByEvenementUuid(requete.evenementUuid());
+        if (dejaRecu.isPresent()) {
+            return new PassageResponse(dejaRecu.get().getResultat());
+        }
+        // 2 - La porte où est installée la passerelle
+        Porte porte = porteRepository.findByNumero(requete.numeroPorte())
+                .orElseThrow(() -> new RessourceIntrouvableException("Porte introuvable : " + requete.numeroPorte()));
+        // 3 - La décision
+        DecisionAcces decision = decisionAccesService.decider(requete.contenuBadge(), requete.uidCarte(), porte);
+        // 4 - Le journal : on enregistre TOUT, refus compris (horsLigne = false : passage en direct)
+        JournalAcces ligne;
+        if (decision.resultat() == ResultatAcces.AUTORISE) {
+            ligne = JournalAcces.autorise(requete.evenementUuid(), requete.horodatage(), requete.uidCarte(), false, porte, decision.utilisateur(), passerelle);
+        } else {
+            ligne = JournalAcces.refuse(requete.evenementUuid(), requete.horodatage(), requete.uidCarte(), decision.motif(), false, porte, decision.utilisateur(), passerelle);
+        }
+        journalAccesRepository.save(ligne);
+        return new PassageResponse(decision.resultat());
+    }
+}
