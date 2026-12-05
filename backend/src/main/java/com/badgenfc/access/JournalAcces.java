@@ -25,7 +25,7 @@ public class JournalAcces {
     private Instant horodatage;
 
     // UID lu sur la carte, gardé même si le badge est inconnu
-    @Column(nullable = false, length = 10)
+    @Column(nullable = false, length = 20)
     private String uidCarte;
 
     @Enumerated(EnumType.STRING)
@@ -67,6 +67,7 @@ public class JournalAcces {
         this.porte = porte;
         this.utilisateur = utilisateur;
         this.passerelle = passerelle;
+        this.uidCarte = uidCarte;
     }
 
     // Accès autorisé : pas de motif, et l'utilisateur et forcément connu
