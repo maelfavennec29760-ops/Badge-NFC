@@ -1,0 +1,8 @@
+@use 'variables' as *;
+
+body {
+  margin: 0;
+  font-family: Inter, system-ui, sans-serif;
+  background: $fond;
+  color: $texte;
+}
