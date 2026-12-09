@@ -24,21 +24,21 @@ public class CalculPointageService {
     public List<SessionTravail> construireSessions(List<Pointage> pointages, Instant maintenant) {
         List<SessionTravail> sessions = new ArrayList<>();
         Instant entreeOuverte = null; // entrée en attente de sa sortie
-        for(Pointage pointage : pointages) {
-            if(pointage.getSens() == SensPointage.ENTREE) {
-                if(entreeOuverte != null) {
+        for (Pointage pointage : pointages) {
+            if (pointage.getSens() == SensPointage.ENTREE) {
+                if (entreeOuverte != null) {
                     // Nouvelle entrée alors qu'une session était encore ouverte : la sortie a été oubliée
                     sessions.add(sessionSansSortie(entreeOuverte, StatutSession.OUBLI));
                 }
                 entreeOuverte = pointage.getHorodatage();
             } else if (entreeOuverte != null) {
-               // Sortie : elle ferme la session ouverte
-               sessions.add(sessionTerminee(entreeOuverte, pointage.getHorodatage()));
-               entreeOuverte = null;
+                // Sortie : elle ferme la session ouverte
+                sessions.add(sessionTerminee(entreeOuverte, pointage.getHorodatage()));
+                entreeOuverte = null;
             }
         }
         // Une entrée reste ouverte à la fin : en cours, ou oubli si elle dépasse le seuil
-        if(entreeOuverte != null) {
+        if (entreeOuverte != null) {
             Duration depuisEntree = Duration.between(entreeOuverte, maintenant);
             StatutSession statut = depuisEntree.compareTo(regles.seuilOubli()) > 0
                     ? StatutSession.OUBLI
@@ -101,7 +101,7 @@ public class CalculPointageService {
     // Retard = première entrée du jour après début + tolérance,
     // mais seulement si elle tombe dans la fenêtre de retard (sinon, c'est un autre horaire)
     private Duration calculerRetard(List<SessionTravail> sessionsDuJour) {
-        if(sessionsDuJour.isEmpty()) {
+        if (sessionsDuJour.isEmpty()) {
             return Duration.ZERO;
         }
         LocalTime premiereEntree = sessionsDuJour.getFirst().entree()
@@ -109,7 +109,7 @@ public class CalculPointageService {
                 .toLocalTime();
         LocalTime limite = regles.debutJournee().plus(regles.toleranceRetard());
         LocalTime finFenetre = regles.debutJournee().plus(regles.fenetreRetard());
-        if(!premiereEntree.isAfter(limite) || premiereEntree.isAfter(finFenetre)) {
+        if (!premiereEntree.isAfter(limite) || premiereEntree.isAfter(finFenetre)) {
             return Duration.ZERO;
         }
         return Duration.between(regles.debutJournee(), premiereEntree);

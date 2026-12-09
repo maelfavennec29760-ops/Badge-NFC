@@ -137,7 +137,7 @@ class CalculPointageServiceTest {
     void une_entree_a_21h_n_est_pas_un_retard() {
         List<SessionTravail> sessions = service.construireSessions(
                 List.of(entree("2026-12-07T21:00"), sortie("2026-12-08T05:00")), MAINTENANT);
-        BilanJour bilan = service.bilanJour(LocalDate.of(2026,12,7), sessions);
+        BilanJour bilan = service.bilanJour(LocalDate.of(2026, 12, 7), sessions);
         assertThat(bilan.retard()).isEqualTo(Duration.ZERO);
     }
 
@@ -159,4 +159,4 @@ class CalculPointageServiceTest {
         BilanJour bilan = service.bilanJour(LocalDate.of(2026, 7, 6), sessions);
         assertThat(bilan.retard()).isEqualTo(Duration.ofMinutes(5));
     }
- }
+}
