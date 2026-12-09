@@ -21,13 +21,11 @@ import java.rmi.server.UID;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
 import static com.badgenfc.access.ResultatAcces.AUTORISE;
 import static com.badgenfc.access.ResultatAcces.REFUSE;
-import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 

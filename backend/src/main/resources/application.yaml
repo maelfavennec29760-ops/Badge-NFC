@@ -35,3 +35,9 @@ app:
   pointage:
     delai-anti-double: 2m
     seuil-oubli: 14h
+    fuseau: Europe/Paris
+    debut-journee: "09:00"
+    fenetre-retard: 4h
+    tolerance-retard: 0m
+    duree-jour: 7h
+    duree-semaine: 35h
