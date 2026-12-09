@@ -41,3 +41,7 @@ app:
     tolerance-retard: 0m
     duree-jour: 7h
     duree-semaine: 35h
+
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
