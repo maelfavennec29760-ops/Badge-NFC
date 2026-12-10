@@ -7,23 +7,38 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import javax.smartcardio.CardException;
-import java.nio.charset.StandardCharsets;
+import java.util.List;
+
 
 @Component
 @ConditionalOnProperty(name = "passerelle.lecture-active", havingValue = "true", matchIfMissing = true)
 public class Passerelle implements CommandLineRunner {
     private static final Logger log = LoggerFactory.getLogger(Passerelle.class);
     private final LecteurNfc lecteur;
+    private final ConfigPasserelle configPasserelle;
+    private final MenuDemarrage menu;
+    private ModeFonctionnement mode;
 
-    public Passerelle(LecteurNfc lecteur) {
+    public Passerelle(LecteurNfc lecteur, MenuDemarrage menu, ConfigPasserelle configPasserelle) {
         this.lecteur = lecteur;
+        this.menu = menu;
+        this.configPasserelle = configPasserelle;
     }
 
     @Override
     public void run(String... args) {
-        log.info("Passerelle démarrée");
-        while(true) {
-            if(!lecteur.connecter()) {
+        List<String> manquants = configPasserelle.manquants();
+        if(!manquants.isEmpty()) {
+            log.error("Configuration incomplète. À renseigner dans le .env : {}", manquants);
+            return;
+        }
+        mode = configPasserelle.modeImpose()
+                ? ModeFonctionnement.depuisTexte(configPasserelle.mode())
+                : menu.choisir();
+        log.info("Serveur : {}", configPasserelle.urlServeur());
+        log.info("Passerelle démarrée en mode {}", mode.description());
+        while (true) {
+            if (!lecteur.connecter()) {
                 log.warn("Aucun lecteur NFC détecté. Nouvel essai dans 3 secondes...");
                 pause(3000);
                 continue;
@@ -42,12 +57,12 @@ public class Passerelle implements CommandLineRunner {
     // Lit les cartes une par une. S'arrête (par une exception) si le lecteur disparaît
     private void lireEnBoucle() throws CardException {
         while (true) {
-            if(lecteur.attendreCarte(1000)) {
+            if (lecteur.attendreCarte(1000)) {
                 try {
                     String uid = lecteur.lireUid();
                     log.info("Carte détectée : UID {}", uid);
                     log.info("Type de carte : {}", lecteur.typeCarte());
-                    if("MIFARE Classic 1K".equals(lecteur.typeCarte())) {
+                    if ("MIFARE Classic 1K".equals(lecteur.typeCarte())) {
                         log.info("Accès autorisé");
                         lecteur.signalerAutorise();
                     } else {

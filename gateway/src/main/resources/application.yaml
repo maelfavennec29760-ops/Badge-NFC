@@ -1,3 +1,11 @@
 spring:
   application:
     name: gateway
+  config:
+    import: optional:file:.env[.properties]
+
+passerelle:
+  url-serveur: ${PASSERELLE_URL_SERVEUR:http://localhost:8080}
+  cle-api: ${PASSERELLE_CLE_API:}
+  cle-hmac: ${BADGE_SECRET:}
+  mode: ${PASSERELLE_MODE:}
