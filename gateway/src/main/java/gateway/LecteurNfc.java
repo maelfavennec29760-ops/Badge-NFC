@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import javax.smartcardio.*;
 import java.lang.reflect.Field;
 import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -167,6 +168,23 @@ public class LecteurNfc {
         piloterLedBuzzer(LED_ROUGE_CLIGNOTE, 0x02, 0x02, 0x02, 0x01);
     }
 
+    // Lit le contenu du badge ("uuid.signature") réparti sur les blocs de FormatBadge
+    public String lireContenuBadge() throws CardException {
+        byte[] donnees = new byte[FormatBadge.TAILLE_MAX];
+        for (int i = 0; i < FormatBadge.BLOCS.length; i++) {
+            System.arraycopy(lireBloc(FormatBadge.BLOCS[i]), 0, donnees, i * 16, 16);
+        }
+        return FormatBadge.decoder(donnees);
+    }
+
+    // Ecrit le contenu du badge sur les blocs de FormatBadge
+    public void ecrireContenuBadge(String contenu) throws CardException {
+        byte[] donnees = FormatBadge.encoder(contenu);
+        for (int i = 0; i < FormatBadge.BLOCS.length; i++) {
+            ecrireBloc(FormatBadge.BLOCS[i], Arrays.copyOfRange(donnees, i * 16, i * 16 + 16));
+        }
+    }
+
     //****** Méthode interne ******//
 
     // Charge la clé dans le lecteur, puis s'authentifie sur le secteur du bloc avec la clé A
@@ -207,16 +225,17 @@ public class LecteurNfc {
             log.warn("Impossible de couper le bip automatique : {}", cause.getMessage());
         }
     }
+
     // PLAN B
     // Testé le 04/12/2026 avec le pilote Microsoft : FONCTIONNE. Ce chemin passe par l'envoi normal d'une commande (transmit), que tous les pilotes
     // acceptent. Limite : le tout premier badge déclenche encore le bip automatique, avant que la commande ait pu être envoyé
     private void couperBipViaCarte(Card carte) {
-        if(bipAutoCoupe) {
+        if (bipAutoCoupe) {
             return;
         }
         try {
             ResponseAPDU reponse = carte.getBasicChannel().transmit(new CommandAPDU(COUPER_BIP_AUTO));
-            if(reponse.getSW1() == 0x90) {
+            if (reponse.getSW1() == 0x90) {
                 bipAutoCoupe = true;
                 log.info("Bip automatique coupé (via la carte)");
             }
@@ -233,7 +252,7 @@ public class LecteurNfc {
             ResponseAPDU reponse = carte.getBasicChannel()
                     .transmit(new CommandAPDU(0xFF, 0x00, 0x40, etatLed, donnees));
             // Particularité : le lecteur répond "90" suivis de l'état des LED, et non "9000"
-            if(reponse.getSW1() != 0x90) {
+            if (reponse.getSW1() != 0x90) {
                 throw new CardException("Pilotage LED/Buzzer : échec (code " + Integer.toHexString(reponse.getSW()) + ")");
             }
         } finally {
