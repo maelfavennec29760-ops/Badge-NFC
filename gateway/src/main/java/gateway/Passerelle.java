@@ -7,7 +7,9 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import javax.smartcardio.CardException;
+import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 
 @Component
@@ -17,12 +19,14 @@ public class Passerelle implements CommandLineRunner {
     private final LecteurNfc lecteur;
     private final ConfigPasserelle configPasserelle;
     private final MenuDemarrage menu;
+    private final ClientServeur client;
     private ModeFonctionnement mode;
 
-    public Passerelle(LecteurNfc lecteur, MenuDemarrage menu, ConfigPasserelle configPasserelle) {
+    public Passerelle(LecteurNfc lecteur, MenuDemarrage menu, ConfigPasserelle configPasserelle, ClientServeur client) {
         this.lecteur = lecteur;
         this.menu = menu;
         this.configPasserelle = configPasserelle;
+        this.client = client;
     }
 
     @Override
@@ -60,15 +64,20 @@ public class Passerelle implements CommandLineRunner {
             if (lecteur.attendreCarte(1000)) {
                 try {
                     String uid = lecteur.lireUid();
-                    log.info("Carte détectée : UID {}", uid);
-                    log.info("Type de carte : {}", lecteur.typeCarte());
-                    if ("MIFARE Classic 1K".equals(lecteur.typeCarte())) {
-                        log.info("Accès autorisé");
+                    String contenu = lireContenuOuVide();
+                    log.info("Contenu lu : [{}]", contenu);
+                    log.info("UID : {} | Contenu lu : [{}]", uid, contenu);
+                    ReponseServeur reponse = envoyer(uid, contenu);
+                    if(reponse.autorise()) {
+                        log.info("AUTORISÉ - {} {}", reponse.salarie(), reponse.sens() != null ? reponse.sens() : "");
                         lecteur.signalerAutorise();
                     } else {
-                        log.info("Accès refusé");
+                        log.info("REFUSÉ - {} ({})", reponse.salarie() != null ? reponse.salarie() : "Badge inconnu", reponse.motif());
                         lecteur.signalerRefuse();
                     }
+                } catch (ServeurException e) {
+                    log.warn("{} : accès refusé par sécurité", e.getMessage());
+                    lecteur.signalerRefuse();
                 } catch (CardException e) {
                     log.warn("Lecture impossible (carte retirée trop vite ?) : {}", e.getMessage());
                 }
@@ -77,6 +86,17 @@ public class Passerelle implements CommandLineRunner {
         }
     }
 
+    // Construit la demande selon le mode, et l'envoie au serveur
+    private ReponseServeur envoyer(String uid, String contenu) throws ServeurException {
+        UUID evenementUuid = UUID.randomUUID();
+        Instant maintenant = Instant.now();
+        return switch (mode.mode()) {
+            case PORTE -> client.envoyerPassage(
+                    new DemandePassage(evenementUuid, maintenant, uid, contenu, mode.numeroPorte()));
+            case POINTEUSE -> client.envoyerPointage(
+                    new DemandePointage(evenementUuid, maintenant, uid, contenu));
+        };
+    }
 
     // Met le programme en pause pendant "ms" millisecondes
     private void pause(long ms) {
@@ -84,6 +104,17 @@ public class Passerelle implements CommandLineRunner {
             Thread.sleep(ms);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+        }
+    }
+
+    // Une carte vierge ou d'un autre type ne se lit pas : on envoie un contenu vide,
+    // et c'est le serveur qui refuse (SIGNATURE_INVALIDE) et l'inscrit au journal
+    private String lireContenuOuVide() {
+        try {
+            return lecteur.lireContenuBadge();
+        } catch (CardException e) {
+            log.debug("Contenu illisible : {}", e.getMessage());
+            return "";
         }
     }
 }
