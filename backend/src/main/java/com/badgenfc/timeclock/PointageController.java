@@ -3,9 +3,16 @@ package com.badgenfc.timeclock;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.cglib.core.Local;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 
 @Tag(name = "Pointage", description = "Consultation des pointages et des bilans d'heures (administration)")
@@ -13,9 +20,11 @@ import java.time.LocalDate;
 @RequestMapping("/api/pointages")
 public class PointageController {
     private final BilanPointageService bilanPointageService;
+    private final ExportPointageService exportPointageService;
 
-    public PointageController(BilanPointageService bilanPointageService) {
+    public PointageController(BilanPointageService bilanPointageService, ExportPointageService exportPointageService) {
         this.bilanPointageService = bilanPointageService;
+        this.exportPointageService = exportPointageService;
     }
 
     @Operation(summary = "Bilan de la semaine d'un salarié", description = "Heures par jour et sur la semaine, écart à la durée de référence, retards, "
@@ -28,5 +37,19 @@ public class PointageController {
     @GetMapping("/bilan-semaine")
     public BilanSemaine bilanSemaine(@RequestParam Long utilisateurId, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)LocalDate date) {
         return bilanPointageService.bilanSemaine(utilisateurId, date);
+    }
+
+    @Operation(summary = "Exporter le bilan de la semaine en CSV", description = "Une ligne par session, compatible Excel (séprateur point-virgule, UTF-8 avec BOM)")
+    @ApiResponse(responseCode = "200", description = "Fichier CSV")
+    @ApiResponse(responseCode = "404", description = "Utilisateur introuvable")
+    @GetMapping("/bilan-semaine/export.csv")
+    public ResponseEntity<byte[]> exporterCSV(@RequestParam Long utilisateurId, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        String csv = exportPointageService.exporterSemaineCsv(utilisateurId, date);
+        String nomFichier = "pointages-" + utilisateurId + "-" + date.with(DayOfWeek.MONDAY) + ".csv";
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(nomFichier).build().toString())
+                .body(csv.getBytes(StandardCharsets.UTF_8));
     }
 }
