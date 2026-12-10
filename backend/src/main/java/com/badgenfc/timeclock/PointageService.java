@@ -6,6 +6,7 @@ import com.badgenfc.access.ResultatAcces;
 import com.badgenfc.gateway.Passerelle;
 import com.badgenfc.user.Utilisateur;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,17 +20,20 @@ public class PointageService {
     private final DecisionAccesService decisionAccesService;
     private final Duration delaiAntiDouble;
     private final Duration seuilOubli;
+    private final ApplicationEventPublisher publisher;
 
     public PointageService(
             PointageRepository pointageRepository,
             DecisionAccesService decisionAccesService,
             @Value("${app.pointage.delai-anti-double}") Duration delaiAntiDouble,
-            @Value("${app.pointage.seuil-oubli}") Duration seuilOubli
+            @Value("${app.pointage.seuil-oubli}") Duration seuilOubli,
+            ApplicationEventPublisher publisher
     ) {
         this.pointageRepository = pointageRepository;
         this.decisionAccesService = decisionAccesService;
         this.delaiAntiDouble = delaiAntiDouble;
         this.seuilOubli = seuilOubli;
+        this.publisher = publisher;
     }
 
     // Traite un badge présenté à la pointeuse
@@ -56,6 +60,13 @@ public class PointageService {
         SensPointage sens = deduireSens(dernier, requete.horodatage());
         // 6 - Enregistrement (horsLigne = false : pointage en direct)
         pointageRepository.save(new Pointage(requete.evenementUuid(), requete.horodatage(), sens, false, utilisateur, passerelle));
+        publisher.publishEvent(new PointageEvenement(
+                requete.evenementUuid(),
+                requete.horodatage(),
+                utilisateur.getPrenom() + " " + utilisateur.getNom(),
+                sens,
+                passerelle.getNom()
+        ));
         return new PointageResponse(ResultatAcces.AUTORISE, sens);
     }
 

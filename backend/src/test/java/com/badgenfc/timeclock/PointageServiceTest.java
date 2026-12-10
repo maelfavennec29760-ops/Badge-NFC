@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -25,6 +26,8 @@ public class PointageServiceTest {
     private PointageRepository pointageRepository;
     @Mock
     private DecisionAccesService decisionAccesService;
+    @Mock
+    private ApplicationEventPublisher publisher;
     private PointageService service;
     private final Utilisateur paul = mock(Utilisateur.class);
 
@@ -36,7 +39,8 @@ public class PointageServiceTest {
         // Construit à la main : @InjectMock ne sait pas fournir les deux Duration
         service = new PointageService(pointageRepository, decisionAccesService,
                 Duration.ofMinutes(2),
-                Duration.ofHours(14));
+                Duration.ofHours(14),
+                publisher);
     }
 
     // Une requête de pointeuse à l'heure donnée, avec un nouvel UUID

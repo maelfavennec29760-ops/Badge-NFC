@@ -4,6 +4,7 @@ import com.badgenfc.door.Porte;
 import com.badgenfc.door.PorteRepository;
 import com.badgenfc.error.RessourceIntrouvableException;
 import com.badgenfc.gateway.Passerelle;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,11 +15,13 @@ public class PassageService {
     private final JournalAccesRepository journalAccesRepository;
     private final PorteRepository porteRepository;
     private final DecisionAccesService decisionAccesService;
+    private final ApplicationEventPublisher publisher;
 
-    public PassageService(JournalAccesRepository journalAccesRepository, PorteRepository porteRepository, DecisionAccesService decisionAccesService) {
+    public PassageService(JournalAccesRepository journalAccesRepository, PorteRepository porteRepository, DecisionAccesService decisionAccesService, ApplicationEventPublisher publisher) {
         this.journalAccesRepository = journalAccesRepository;
         this.porteRepository = porteRepository;
         this.decisionAccesService = decisionAccesService;
+        this.publisher = publisher;
     }
 
     // Traite un passage de badge envoyé par une passerelle, en ligne
@@ -42,6 +45,16 @@ public class PassageService {
             ligne = JournalAcces.refuse(requete.evenementUuid(), requete.horodatage(), requete.uidCarte(), decision.motif(), false, porte, decision.utilisateur(), passerelle);
         }
         journalAccesRepository.save(ligne);
+        publisher.publishEvent(new PassageEvenement(
+                requete.evenementUuid(),
+                requete.horodatage(),
+                decision.utilisateur() != null
+                        ? decision.utilisateur().getPrenom() + " " + decision.utilisateur().getNom()
+                        : "Badge inconnu",
+                porte.getNom(),
+                decision.resultat(),
+                decision.motif() != null ? decision.motif().toString() : null
+        ));
         return new PassageResponse(decision.resultat());
     }
 }
