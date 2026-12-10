@@ -4,6 +4,7 @@ import com.badgenfc.door.Porte;
 import com.badgenfc.door.PorteRepository;
 import com.badgenfc.error.RessourceIntrouvableException;
 import com.badgenfc.gateway.Passerelle;
+import com.badgenfc.user.Utilisateur;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +31,10 @@ public class PassageService {
         // 1 - Doublon : la passerelle renvoie un passage déjà reçu -> même réponse, rien de nouveau en base
         Optional<JournalAcces> dejaRecu = journalAccesRepository.findByEvenementUuid(requete.evenementUuid());
         if (dejaRecu.isPresent()) {
-            return new PassageResponse(dejaRecu.get().getResultat());
+            JournalAcces ligneExistante = dejaRecu.get();
+            return new PassageResponse(ligneExistante.getResultat(),
+                nomComplet(ligneExistante.getUtilisateur()),
+                ligneExistante.getMotif());
         }
         // 2 - La porte où est installée la passerelle
         Porte porte = porteRepository.findByNumero(requete.numeroPorte())
@@ -55,6 +59,13 @@ public class PassageService {
                 decision.resultat(),
                 decision.motif() != null ? decision.motif().toString() : null
         ));
-        return new PassageResponse(decision.resultat());
+        return new PassageResponse(decision.resultat(), nomComplet(decision.utilisateur()), decision.motif());
+    }
+
+    // Méthodes internes
+
+    // "Prénom Nom", ou null si on ne sait pas qui a badgé
+    private static String nomComplet(Utilisateur utilisateur) {
+        return utilisateur == null ? null : utilisateur.getPrenom() + " " + utilisateur.getNom();
     }
 }

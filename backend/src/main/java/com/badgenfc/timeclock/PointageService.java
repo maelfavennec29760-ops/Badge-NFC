@@ -42,19 +42,20 @@ public class PointageService {
         // 1 - Doublon réseau : la pointeuse renvoie un pointage déjà reçu -> même réponse
         Optional<Pointage> dejaRecu = pointageRepository.findByEvenementUuid(requete.evenementUuid());
         if (dejaRecu.isPresent()) {
-            return new PointageResponse(ResultatAcces.AUTORISE, dejaRecu.get().getSens());
+            Pointage pointageExistant = dejaRecu.get();
+            return new PointageResponse(ResultatAcces.AUTORISE, pointageExistant.getSens(), nomComplet(pointageExistant.getUtilisateur()), null);
         }
         // 2 - Qui badge ? (contrôle 1 à 5, communs avec les portes)
         DecisionAcces identification = decisionAccesService.identifier(requete.contenuBadge(), requete.uidCarte());
         if (identification.resultat() == ResultatAcces.REFUSE) {
-            return new PointageResponse(ResultatAcces.REFUSE, null);
+            return new PointageResponse(ResultatAcces.REFUSE, null, nomComplet(identification.utilisateur()), identification.motif());
         }
         Utilisateur utilisateur = identification.utilisateur();
         // 3 - Son dernier pointage
         Optional<Pointage> dernier = pointageRepository.findFirstByUtilisateurIdOrderByHorodatageDesc(utilisateur.getId());
         // 4 - Anti-double passage : rebadge dans le délai -> ignoré, on redonne le sens du pointage précédent
         if (dernier.isPresent() && estTropProche(dernier.get(), requete.horodatage())) {
-            return new PointageResponse(ResultatAcces.AUTORISE, dernier.get().getSens());
+            return new PointageResponse(ResultatAcces.AUTORISE, dernier.get().getSens(), nomComplet(utilisateur), null);
         }
         // 5 - Entrée ou sortie ?
         SensPointage sens = deduireSens(dernier, requete.horodatage());
@@ -67,7 +68,7 @@ public class PointageService {
                 sens,
                 passerelle.getNom()
         ));
-        return new PointageResponse(ResultatAcces.AUTORISE, sens);
+        return new PointageResponse(ResultatAcces.AUTORISE, sens, nomComplet(utilisateur), null);
     }
 
     // Méthode interne
@@ -90,5 +91,9 @@ public class PointageService {
             return SensPointage.ENTREE;
         }
         return SensPointage.SORTIE;
+    }
+
+    private static String nomComplet(Utilisateur utilisateur) {
+        return utilisateur == null ? null : utilisateur.getPrenom() + " " + utilisateur.getNom();
     }
 }

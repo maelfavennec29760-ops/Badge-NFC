@@ -3,6 +3,7 @@ package com.badgenfc.timeclock;
 import com.badgenfc.access.DecisionAcces;
 import com.badgenfc.access.DecisionAccesService;
 import com.badgenfc.access.ResultatAcces;
+import com.badgenfc.gateway.Passerelle;
 import com.badgenfc.user.Utilisateur;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,7 @@ public class PointageServiceTest {
     private ApplicationEventPublisher publisher;
     private PointageService service;
     private final Utilisateur paul = mock(Utilisateur.class);
+    private final Passerelle passerelle = mock(Passerelle.class);
 
     // L'heure du badge testé. Les autres heures seront calculées à partir d'elle
     private static final Instant MAINTENANT = Instant.parse("2026-12-07T16:00:00Z");
@@ -66,7 +68,7 @@ public class PointageServiceTest {
     void un_premier_pointage_est_une_entree() {
         badgeDePaulAutorise();
         // Aucun dernier pointage : Mockito renvoie Optional.empty() par défaut
-        PointageResponse reponse = service.pointer(requete(MAINTENANT), null);
+        PointageResponse reponse = service.pointer(requete(MAINTENANT), passerelle);
         assertThat(reponse.resultat()).isEqualTo(ResultatAcces.AUTORISE);
         assertThat(reponse.sens()).isEqualTo(SensPointage.ENTREE);
         verify(pointageRepository).save(any(Pointage.class));
@@ -76,7 +78,7 @@ public class PointageServiceTest {
     void une_entree_il_y_a_8h_donne_une_sortie() {
         badgeDePaulAutorise();
         dernierPointageDePaul(SensPointage.ENTREE, MAINTENANT.minus(Duration.ofHours(8)));
-        PointageResponse reponse = service.pointer(requete(MAINTENANT), null);
+        PointageResponse reponse = service.pointer(requete(MAINTENANT), passerelle);
         assertThat(reponse.sens()).isEqualTo(SensPointage.SORTIE);
         verify(pointageRepository).save(any(Pointage.class));
     }
@@ -85,7 +87,7 @@ public class PointageServiceTest {
     void un_second_badge_dans_le_delai_est_ignore() {
         badgeDePaulAutorise();
         dernierPointageDePaul(SensPointage.ENTREE, MAINTENANT.minus(Duration.ofMinutes(1)));
-        PointageResponse reponse = service.pointer(requete(MAINTENANT), null);
+        PointageResponse reponse = service.pointer(requete(MAINTENANT), passerelle);
         assertThat(reponse.sens()).isEqualTo(SensPointage.ENTREE);
         verify(pointageRepository, never()).save(any());
     }
@@ -94,7 +96,7 @@ public class PointageServiceTest {
     void une_entree_de_plus_de_14h_redonne_une_entree() {
         badgeDePaulAutorise();
         dernierPointageDePaul(SensPointage.ENTREE, MAINTENANT.minus(Duration.ofHours(15)));
-        PointageResponse reponse = service.pointer(requete(MAINTENANT), null);
+        PointageResponse reponse = service.pointer(requete(MAINTENANT), passerelle);
         assertThat(reponse.sens()).isEqualTo(SensPointage.ENTREE);
     }
 
@@ -103,7 +105,7 @@ public class PointageServiceTest {
         DecisionAcces refus = mock(DecisionAcces.class);
         when(refus.resultat()).thenReturn(ResultatAcces.REFUSE);
         when(decisionAccesService.identifier(any(), any())).thenReturn(refus);
-        PointageResponse reponse = service.pointer(requete(MAINTENANT), null);
+        PointageResponse reponse = service.pointer(requete(MAINTENANT), passerelle);
         assertThat(reponse.resultat()).isEqualTo(ResultatAcces.REFUSE);
         assertThat(reponse.sens()).isNull();
         verify(pointageRepository, never()).save(any());
@@ -112,9 +114,9 @@ public class PointageServiceTest {
     @Test
     void un_doublon_reseau_renvoie_la_meme_reponse_sans_rien_refaire() {
         PointageRequest requete = requete(MAINTENANT);
-        Pointage dejaRecu = new Pointage(requete.evenementUuid(), MAINTENANT, SensPointage.SORTIE, false, paul, null);
+        Pointage dejaRecu = new Pointage(requete.evenementUuid(), MAINTENANT, SensPointage.SORTIE, false, paul, passerelle);
         when(pointageRepository.findByEvenementUuid(requete.evenementUuid())).thenReturn(Optional.of(dejaRecu));
-        PointageResponse reponse = service.pointer(requete, null);
+        PointageResponse reponse = service.pointer(requete, passerelle);
         assertThat(reponse.sens()).isEqualTo(SensPointage.SORTIE);
         verify(decisionAccesService, never()).identifier(any(), any());
         verify(pointageRepository, never()).save(any());
