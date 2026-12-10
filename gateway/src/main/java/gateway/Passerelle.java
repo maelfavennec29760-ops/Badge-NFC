@@ -20,13 +20,15 @@ public class Passerelle implements CommandLineRunner {
     private final ConfigPasserelle configPasserelle;
     private final MenuDemarrage menu;
     private final ClientServeur client;
+    private final Affichage affichage;
     private ModeFonctionnement mode;
 
-    public Passerelle(LecteurNfc lecteur, MenuDemarrage menu, ConfigPasserelle configPasserelle, ClientServeur client) {
+    public Passerelle(LecteurNfc lecteur, MenuDemarrage menu, ConfigPasserelle configPasserelle, ClientServeur client, Affichage affichage) {
         this.lecteur = lecteur;
         this.menu = menu;
         this.configPasserelle = configPasserelle;
         this.client = client;
+        this.affichage = affichage;
     }
 
     @Override
@@ -49,6 +51,7 @@ public class Passerelle implements CommandLineRunner {
             }
             log.info("Lecteur connecté : {}", lecteur.nomLecteur());
             log.info("En attente de carte...");
+            affichage.pret(mode.description(), configPasserelle.urlServeur(), lecteur.nomLecteur());
             try {
                 lireEnBoucle();
             } catch (CardException e) {
@@ -65,18 +68,19 @@ public class Passerelle implements CommandLineRunner {
                 try {
                     String uid = lecteur.lireUid();
                     String contenu = lireContenuOuVide();
-                    log.info("Contenu lu : [{}]", contenu);
-                    log.info("UID : {} | Contenu lu : [{}]", uid, contenu);
                     ReponseServeur reponse = envoyer(uid, contenu);
                     if(reponse.autorise()) {
                         log.info("AUTORISÉ - {} {}", reponse.salarie(), reponse.sens() != null ? reponse.sens() : "");
+                        affichage.autorise(mode.description(), reponse.salarie(), reponse.sens());
                         lecteur.signalerAutorise();
                     } else {
                         log.info("REFUSÉ - {} ({})", reponse.salarie() != null ? reponse.salarie() : "Badge inconnu", reponse.motif());
+                        affichage.refuse(mode.description(), reponse.salarie(), reponse.motif());
                         lecteur.signalerRefuse();
                     }
                 } catch (ServeurException e) {
                     log.warn("{} : accès refusé par sécurité", e.getMessage());
+                    affichage.serveurInjoignable(mode.description());
                     lecteur.signalerRefuse();
                 } catch (CardException e) {
                     log.warn("Lecture impossible (carte retirée trop vite ?) : {}", e.getMessage());

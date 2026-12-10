@@ -9,3 +9,9 @@ passerelle:
   cle-api: ${PASSERELLE_CLE_API:}
   cle-hmac: ${BADGE_SECRET:}
   mode: ${PASSERELLE_MODE:}
+
+logging:
+  file:
+    name: logs/passerelle.log
+  threshold:
+    console: WARN
