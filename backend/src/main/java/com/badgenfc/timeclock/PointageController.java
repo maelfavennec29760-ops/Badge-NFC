@@ -28,18 +28,18 @@ public class PointageController {
     }
 
     @Operation(summary = "Bilan de la semaine d'un salarié", description = "Heures par jour et sur la semaine, écart à la durée de référence, retards, "
-                                                                        + "oublis de pointage et heures supplémentaires. La semaine va du lundi au dimanche "
-                                                                        + "et contient la date donnée. Une session de nuit compte pour le jour de son entrée"
+            + "oublis de pointage et heures supplémentaires. La semaine va du lundi au dimanche "
+            + "et contient la date donnée. Une session de nuit compte pour le jour de son entrée"
     )
     @ApiResponse(responseCode = "200", description = "Bilan calculé (les jours sans pointage n'apparaissent pas")
     @ApiResponse(responseCode = "400", description = "Paramètre manquant ou date invalide")
     @ApiResponse(responseCode = "401", description = "Token JWT absent ou invalide")
     @GetMapping("/bilan-semaine")
-    public BilanSemaine bilanSemaine(@RequestParam Long utilisateurId, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)LocalDate date) {
+    public BilanSemaine bilanSemaine(@RequestParam Long utilisateurId, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return bilanPointageService.bilanSemaine(utilisateurId, date);
     }
 
-    @Operation(summary = "Exporter le bilan de la semaine en CSV", description = "Une ligne par session, compatible Excel (séprateur point-virgule, UTF-8 avec BOM)")
+    @Operation(summary = "Exporter le bilan de la semaine en CSV", description = "Une ligne par session, compatible Excel (séparateur point-virgule, UTF-8 avec BOM)")
     @ApiResponse(responseCode = "200", description = "Fichier CSV")
     @ApiResponse(responseCode = "404", description = "Utilisateur introuvable")
     @GetMapping("/bilan-semaine/export.csv")
@@ -51,5 +51,19 @@ public class PointageController {
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename(nomFichier).build().toString())
                 .body(csv.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Operation(summary = "Exporter le bilan de la semaine en Excel", description = "Fichier .xlsx : en-tête en gras, oublis surlignés, colonne ajustées")
+    @ApiResponse(responseCode = "200", description = "Fichier Excel")
+    @ApiResponse(responseCode = "404", description = "Utilisateur introuvable")
+    @GetMapping("/bilan-semaine/export.xlsx")
+    public ResponseEntity<byte[]> exporterExcel(@RequestParam Long utilisateurId, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        byte[] fichier = exportPointageService.exporterSemaineExcel(utilisateurId, date);
+        String nomFichier = "pointages-" + utilisateurId + "-" + date.with(DayOfWeek.MONDAY) + ".xlsx";
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(nomFichier).build().toString())
+                .body(fichier);
     }
 }
