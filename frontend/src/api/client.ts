@@ -1,0 +1,44 @@
+import { effacerToken, lireToken } from "../auth/token"
+
+// Erreur dédiée : le hook saura la reconnaître pour renvoyer vers la connexion
+export class SessionExpireeError extends Error {
+    constructor() {
+        super("La session a expiré, reconnectez-vous")
+        this.name = "SessionExpireeError"
+    }
+}
+
+export async function appelApi<T>(chemin: string, options: RequestInit = {}): Promise<T> {
+    const enTetes = new Headers(options.headers)
+    const token = lireToken()
+    if(token) {
+        enTetes.set("Authorization", `Bearer ${token}`)
+    }
+    // JSON par défaut, sauf pour l'envoi de fichiers (FormData gère son propre type)
+    if(options.body && !(options.body instanceof FormData) && !enTetes.has("Content-Type")) {
+        enTetes.set("Content-Type", "application/json")
+    }
+    let reponse: Response
+    try {
+        reponse = await fetch(chemin, { ...options, headers: enTetes })
+    } catch {
+        throw new Error("Serveur injoignable")
+    }
+    if(reponse.status === 502 || reponse.status === 503 || reponse.status === 504) {
+        throw new Error("Serveur injoignable")
+    }
+    if(reponse.status === 401) {
+        effacerToken()
+        throw new SessionExpireeError()
+    }
+    if(reponse.status === 403) {
+        throw new Error("Accès refusé")
+    }
+    if(!reponse.ok) {
+        throw new Error(`Erreur du serveur (${reponse.status})`)
+    }
+    if(reponse.status === 204) {
+        return undefined as T // Pas de contenu (ex : une suppression)
+    }
+    return (await reponse.json()) as T
+}

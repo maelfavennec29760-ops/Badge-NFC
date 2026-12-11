@@ -14,7 +14,8 @@ export default function Connexion() {
     const [enCours, setEnCours] = useState(false)
     const navigate = useNavigate()
     const location = useLocation()
-    const destination = (location.state as { depuis?: string } | null)?.depuis ?? '/'
+    const etat = location.state as { depuis?: string; message?: string } | null
+    const destination = etat?.depuis ?? '/'
 
     async function envoyer(evenement: SubmitEvent<HTMLFormElement>) {
         evenement.preventDefault()
@@ -39,6 +40,7 @@ export default function Connexion() {
                 </div>
                 <h1 className={styles.titre}>Badge NFC</h1>
                 <p className={styles.sousTitre}>Connexion administrateur</p>
+                {etat?.message && <p className={styles.info}>{etat.message}</p>}
                 <form className={styles.formulaire} onSubmit={envoyer}>
                     <label className={styles.champ}>
                         Identifiant

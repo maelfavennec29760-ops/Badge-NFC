@@ -61,6 +61,15 @@ $rayon: 10px;
   color: $couleur-texte-doux;
 }
 
+.info {
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+  color: #1e40af;
+  background: #eff6ff;
+  border-radius: $rayon;
+}
+
 .formulaire {
   display: flex;
   flex-direction: column;
