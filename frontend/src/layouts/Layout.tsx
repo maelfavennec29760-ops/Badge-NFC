@@ -1,6 +1,13 @@
-import { NavLink, Outlet } from "react-router"
+import { NavLink, Outlet, useNavigate } from "react-router"
+import { effacerToken } from "../auth/token"
 
-export default function Layout() { 
+export default function Layout() {
+    const navigate = useNavigate()
+
+    function seDeconnecter() {
+        effacerToken()
+        navigate('/connexion', { replace: true })
+    }
     return (
         <div>
             <nav>
@@ -9,6 +16,7 @@ export default function Layout() {
                 <NavLink to="/journal">journal</NavLink>
                 {'  |  '}
                 <NavLink to="/pointages">Pointages</NavLink>
+                <button type="button" onClick={seDeconnecter}>Logout</button>
             </nav>
             <main>
                 <Outlet />

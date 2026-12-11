@@ -1,0 +1,134 @@
+// Style de la page de connexion (CSS Module : les classes ne s'appliquent qu'à cette page)
+// Les couleurs passeront dans un fichier de variables commun à la tâche 34 (layout).
+
+$couleur-primaire: #2563eb;
+$couleur-primaire-survol: #1d4ed8;
+$couleur-fond: #f1f5f9;
+$couleur-carte: #ffffff;
+$couleur-texte: #0f172a;
+$couleur-texte-doux: #64748b;
+$couleur-bordure: #cbd5e1;
+$couleur-erreur: #b91c1c;
+$couleur-erreur-fond: #fef2f2;
+$rayon: 10px;
+
+// Toute la page : la carte est centrée verticalement et horizontalement
+.page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: $couleur-fond;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: $couleur-texte;
+}
+
+// La carte blanche qui contient le formulaire
+.carte {
+  width: 100%;
+  max-width: 380px;
+  padding: 2.5rem 2rem;
+  background: $couleur-carte;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+}
+
+// Le rond bleu avec le cadenas, au-dessus du titre
+.icone {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba($couleur-primaire, 0.1);
+  color: $couleur-primaire;
+}
+
+.titre {
+  margin: 0;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.sousTitre {
+  margin: 0.5rem 0 2rem;
+  text-align: center;
+  font-size: 0.95rem;
+  color: $couleur-texte-doux;
+}
+
+.formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+// Un libellé au-dessus de son champ
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+
+  input {
+    padding: 0.7rem 0.9rem;
+    font: inherit;
+    font-weight: 400;
+    color: $couleur-texte;
+    background: $couleur-carte;
+    border: 1px solid $couleur-bordure;
+    border-radius: $rayon;
+    transition: border-color 0.15s, box-shadow 0.15s;
+
+    // Contour bien visible au clavier comme à la souris (accessibilité)
+    &:focus {
+      outline: none;
+      border-color: $couleur-primaire;
+      box-shadow: 0 0 0 3px rgba($couleur-primaire, 0.2);
+    }
+  }
+}
+
+// Le message d'erreur (identifiants incorrects, serveur injoignable)
+.erreur {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+  color: $couleur-erreur;
+  background: $couleur-erreur-fond;
+  border: 1px solid rgba($couleur-erreur, 0.25);
+  border-radius: $rayon;
+}
+
+.bouton {
+  margin-top: 0.5rem;
+  padding: 0.8rem;
+  font: inherit;
+  font-weight: 600;
+  color: #ffffff;
+  background: $couleur-primaire;
+  border: none;
+  border-radius: $rayon;
+  cursor: pointer;
+  transition: background 0.15s;
+
+  &:hover:not(:disabled) {
+    background: $couleur-primaire-survol;
+  }
+
+  &:focus-visible {
+    outline: 3px solid rgba($couleur-primaire, 0.4);
+    outline-offset: 2px;
+  }
+
+  // Pendant l'appel au serveur
+  &:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+}
