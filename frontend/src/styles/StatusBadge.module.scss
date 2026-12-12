@@ -1,0 +1,26 @@
+@use 'variables' as *;
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.vert {
+  background: $autorise-fond;
+  color: $autorise-texte;
+}
+
+.rouge {
+  background: $refuse-fond;
+  color: $refuse-texte;
+}
+
+.orange {
+  background: rgba($hors-ligne, 0.12);
+  color: $hors-ligne;
+}

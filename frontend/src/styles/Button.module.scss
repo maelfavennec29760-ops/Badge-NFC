@@ -1,0 +1,56 @@
+@use 'variables' as *;
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: $rayon;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+
+  &:focus-visible {
+    outline: 3px solid rgba($primaire, 0.4);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.primaire {
+  background: $primaire;
+  color: #FFFFFF;
+
+  &:hover:not(:disabled) {
+    background: $primaire-survol;
+  }
+}
+
+.secondaire {
+  background: $carte;
+  color: $texte;
+  border-color: $bordure-champ;
+
+  &:hover:not(:disabled) {
+    background: $fond;
+  }
+}
+
+.danger {
+  background: $carte;
+  color: $refuse;
+  border-color: rgba($refuse, 0.4);
+
+  &:hover:not(:disabled) {
+    background: $refuse-fond;
+  }
+}

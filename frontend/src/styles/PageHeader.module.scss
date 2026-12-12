@@ -1,0 +1,26 @@
+@use 'variables' as *;
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.titre {
+  margin: 0;
+  font-family: $police-titre;
+  font-size: 28px;
+}
+
+.sousTitre {
+  margin: 4px 0 0;
+  color: $texte-secondaire;
+  font-size: 14px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}

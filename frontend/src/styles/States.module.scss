@@ -1,0 +1,33 @@
+@use 'variables' as *;
+
+// Conteneur commun aux trois états (chargement, vide, erreur)
+.etat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 24px;
+  color: $texte-secondaire;
+  text-align: center;
+
+  p {
+    margin: 0;
+    font-size: 14px;
+  }
+}
+
+// L'état d'erreur passe en rouge
+.erreur {
+  color: $refuse;
+}
+
+// L'icône de chargement tourne en continu
+.tourne {
+  animation: rotation 0.9s linear infinite;
+}
+
+@keyframes rotation {
+  to {
+    transform: rotate(360deg);
+  }
+}
