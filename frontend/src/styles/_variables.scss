@@ -1,12 +1,32 @@
-// Couleurs
+// Couleurs générales
 $fond: #F4F5F7;
+$carte: #FFFFFF;
 $texte: #14181F;
 $texte-secondaire: #5B6472;
 $bordure: #E2E5EA;
+$bordure-champ: #C4C9D2;
+$fond-entete-tableau: #F8F9FB;
 $primaire: #2457D6;
-$menu: #14181F;
+$primaire-survol: #163C9E;
 
-// États
+// Menu latéral
+$menu: #14181F;
+$menu-texte: #C9CFDA;
+$menu-separateur: #2A303B;
+$largeur-menu: 232px;
+
+// États (texte fort, puis fond clair pour les pastilles)
 $autorise: #1E7F4F;
+$autorise-texte: #1E6B44;
+$autorise-fond: #E3F4EA;
 $refuse: #B42318;
+$refuse-texte: #A01F14;
+$refuse-fond: #FDE8E6;
 $hors-ligne: #B54708;
+$neutre: #9AA1AD;
+
+// Formes et polices
+$rayon: 8px;
+$rayon-carte: 12px;
+$police: Inter, system-ui, sans-serif;
+$police-titre: 'Space Grotesk', sans-serif;
