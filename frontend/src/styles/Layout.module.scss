@@ -1,0 +1,113 @@
+@use 'variables' as *;
+
+// Deux colonnes : le menu fixe à gauche, le contenu à droite
+.app {
+  display: grid;
+  grid-template-columns: $largeur-menu 1fr;
+  min-height: 100vh;
+  min-width: 1024px; // Appli desktop uniquement : en dessous, on fait défiler plutôt que de tout écraser
+}
+
+// Le menu reste visible quand on fait défiler une longue page
+.menu {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  box-sizing: border-box;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  background: $menu;
+  color: $menu-texte;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+  color: #FFFFFF;
+  font-family: $police-titre;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.liens {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lien {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: $rayon;
+  color: $menu-texte;
+  text-decoration: none;
+  font-size: 14px;
+  transition: background 0.15s, color 0.15s;
+
+  &:hover {
+    background: rgba(#FFFFFF, 0.06);
+    color: #FFFFFF;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primaire;
+    outline-offset: 2px;
+  }
+}
+
+// Le lien de la page en cours (fond bleu, texte blanc et gras, comme sur la maquette)
+.lienActif {
+  background: $primaire;
+  color: #FFFFFF;
+  font-weight: 600;
+  &:hover {
+    background: $primaire;
+  }
+}
+
+// Pied du menu, collé en bas grâce à margin-top: auto
+.pied {
+  margin-top: auto;
+  padding: 12px;
+  border-top: 1px solid $menu-separateur;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+}
+
+// Un bouton qui ressemble à un lien
+.deconnexion {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: $menu-texte;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:hover {
+    color: #FFFFFF;
+  }
+}
+
+.contenu {
+  min-width: 0;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
