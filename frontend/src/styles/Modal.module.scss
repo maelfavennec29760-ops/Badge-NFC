@@ -1,0 +1,61 @@
+@use 'variables' as *;
+
+.fond {
+  position: fixed;
+  inset: 0;
+  background: rgba($texte, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.modale {
+  background: $carte;
+  border-radius: $rayon-carte;
+  width: min(520px, 90vw);
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+.entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid $bordure;
+
+  h2 {
+    margin: 0;
+    font-family: $police-titre;
+    font-size: 18px;
+  }
+}
+
+.fermer {
+  display: inline-flex;
+  padding: 6px;
+  border: none;
+  border-radius: $rayon;
+  background: transparent;
+  color: $texte-secondaire;
+  cursor: pointer;
+
+  &:hover { background: $fond; }
+  &:focus-visible { outline: 3px solid rgba($primaire, 0.4); }
+}
+
+.corps {
+  padding: 24px;
+  overflow-y: auto;   // Le contenu défile si le formulaire est long
+}
+
+.pied {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid $bordure;
+}
