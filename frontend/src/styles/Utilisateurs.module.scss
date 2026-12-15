@@ -17,3 +17,20 @@
     box-shadow: 0 0 0 3px rgba($primaire, 0.2);
   }
 }
+
+// La liste à gauche, la fiche à droite
+.contenu {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.liste {
+  flex: 3;
+  min-width: 0;
+}
+
+.panneau {
+  flex: 2;
+  min-width: 320px;
+}

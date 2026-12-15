@@ -10,8 +10,22 @@ export type Utilisateur = {
     actif: boolean
     roleId: number
     roleNom: string
-    porteEnExceptionIds: number[]
+    portesEnExceptionIds: number[]
     photoUrl: string | null
     creeLe: string
     statutBadge: StatutBadge | null
+}
+
+export type MotifBlocage = "PERDU" | "VOLE" | "DEPART" | "AUTRE"
+
+// Calqué sur BadgeResponse.java
+export type Badge = {
+    id: number
+    badgeUuid: string
+    uidCarte: string
+    statut: StatutBadge
+    motifBlocage: MotifBlocage | null
+    encodeLe: string
+    bloqueLe: string | null
+    utilisateurId: number
 }

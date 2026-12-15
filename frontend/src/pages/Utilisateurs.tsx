@@ -6,6 +6,7 @@ import PageHeader from '../components/PageHeader'
 import { ErrorState, LoadingState } from '../components/States'
 import Table, { type Colonne } from '../components/Table'
 import styles from '../styles/Utilisateurs.module.scss'
+import FicheUtilisateur from '../components/FicheUtilisateur'
 
 const COLONNES: Colonne<Utilisateur>[] = [
     {cle: "nom", titre: "Nom", rendu: (u) => `${u.nom} ${u.prenom}`},
@@ -31,11 +32,10 @@ export default function Utilisateurs() {
     const { donnees, erreur, recharger } = useApi<Utilisateur[]>('/api/utilisateurs')
     const [recherche, setRecherche] = useState("")
     const [idSelectionne, setIdSelectionne] = useState<number | null>(null)
-
     const texte = recherche.trim().toLowerCase()
     const visibles: Utilisateur[] = (donnees ?? []).filter((u) => 
     `${u.nom} ${u.prenom} ${u.matricule}`.toLowerCase().includes(texte))
-
+    const selectionne = donnees?.find((u) => u.id === idSelectionne) ?? null
     return (
         <>
             <PageHeader titre="Utilisateurs"
@@ -48,7 +48,16 @@ export default function Utilisateurs() {
             {erreur && <ErrorState message={erreur} onReessayer={recharger} />}
             {!erreur && !donnees && <LoadingState />}
             {donnees && (
-                <Table colonnes={COLONNES} lignes={visibles} cleLigne={(u) => u.id} onClicLigne={(u) => setIdSelectionne(u.id)} ligneSelectionnee={idSelectionne} messageVide="Aucun utilisateur trouvé"/>
+                <div className={styles.contenu}>
+                    <div className={styles.liste}>
+                        <Table colonnes={COLONNES} lignes={visibles} cleLigne={(u) => u.id} onClicLigne={(u) => setIdSelectionne(u.id)} ligneSelectionnee={idSelectionne} messageVide="Aucun utilisateur trouvé"/>
+                    </div>
+                    {selectionne && (
+                        <div className={styles.panneau}>
+                            <FicheUtilisateur utilisateur={selectionne}/>
+                        </div>
+                    )}
+                </div>
             )}
         </>
     )
