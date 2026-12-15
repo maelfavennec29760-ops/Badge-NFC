@@ -1,5 +1,7 @@
 package com.badgenfc.user;
 
+import com.badgenfc.badge.Badge;
+import com.badgenfc.badge.BadgeRepository;
 import com.badgenfc.door.Porte;
 import com.badgenfc.door.PorteRepository;
 import com.badgenfc.error.ConflitException;
@@ -11,6 +13,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class UtilisateurService {
@@ -18,26 +22,32 @@ public class UtilisateurService {
     private final RoleRepository roleRepository;
     private final PorteRepository porteRepository;
     private final PhotoStockage photoStockage;
+    private final BadgeRepository badgeRepository;
 
-    public UtilisateurService(UtilisateurRepository utilisateurRepository, RoleRepository roleRepository, PorteRepository porteRepository, PhotoStockage photoStockage) {
+    public UtilisateurService(UtilisateurRepository utilisateurRepository, RoleRepository roleRepository, PorteRepository porteRepository, PhotoStockage photoStockage, BadgeRepository badgeRepository) {
         this.utilisateurRepository = utilisateurRepository;
         this.roleRepository = roleRepository;
         this.porteRepository = porteRepository;
         this.photoStockage = photoStockage;
+        this.badgeRepository = badgeRepository;
     }
 
-    // Liste tous les utilisateurs
+    // Liste tous les utilisateurs, avec le status de leur badge
     @Transactional(readOnly = true)
     public List<UtilisateurResponse> lister() {
-        return utilisateurRepository.findAll().stream()
-                .map(UtilisateurResponse::depuis)
+        List<Utilisateur> utilisateurs = utilisateurRepository.findAll();
+        // Une seule requête pour tous les badges, rangés par id d'utilisateur
+        Map<Long, List<Badge>> badgesParUtilisateur = badgeRepository.findAll().stream()
+                .collect(Collectors.groupingBy(b -> b.getUtilisateur().getId()));
+        return utilisateurs.stream()
+                .map(u -> UtilisateurResponse.depuis(u, badgesParUtilisateur.getOrDefault(u.getId(), List.of())))
                 .toList();
     }
 
     // Renvoie un utilisateur par son id, ou une erreur 404
     @Transactional(readOnly = true)
     public UtilisateurResponse trouver(Long id) {
-        return UtilisateurResponse.depuis(chercher(id));
+        return repondre(chercher(id));
     }
 
     // Crée un utilisateur, ou lève une erreur 409 si le matricule est déjà pris
@@ -55,7 +65,7 @@ public class UtilisateurService {
                 role
         );
         utilisateur.setService(requete.service());
-        return UtilisateurResponse.depuis(utilisateurRepository.save(utilisateur));
+        return repondre(utilisateurRepository.save(utilisateur));
     }
 
     // Modifie un utilisateur existant
@@ -71,7 +81,7 @@ public class UtilisateurService {
         utilisateur.setPrenom(requete.prenom().trim());
         utilisateur.setService(requete.service());
         utilisateur.setRole(chercherRole(requete.roleId()));
-        return UtilisateurResponse.depuis(utilisateur);
+        return repondre(utilisateur);
     }
 
     // Désactive un utilisateur : on ne le supprime jamais, pour garder l'historique des passages
@@ -79,7 +89,7 @@ public class UtilisateurService {
     public UtilisateurResponse desactiver(Long id) {
         Utilisateur utilisateur = chercher(id);
         utilisateur.setActif(false);
-        return UtilisateurResponse.depuis(utilisateur);
+        return repondre(utilisateur);
     }
 
     // Accorde une porte en plus de celles du rôle
@@ -88,7 +98,7 @@ public class UtilisateurService {
         Utilisateur utilisateur = chercher(id);
         Porte porte = chercherPorte(porteId);
         utilisateur.getPortesEnException().add(porte);
-        return UtilisateurResponse.depuis(utilisateur);
+        return repondre(utilisateur);
     }
 
     // Retire une porte accordée en exception
@@ -97,7 +107,7 @@ public class UtilisateurService {
         Utilisateur utilisateur = chercher(id);
         Porte porte = chercherPorte(porteId);
         utilisateur.getPortesEnException().remove(porte);
-        return UtilisateurResponse.depuis(utilisateur);
+        return repondre(utilisateur);
     }
 
     // Remplace la photo de l'utilisateur : enregistre la nouvelle, puis supprime l'ancienne
@@ -108,7 +118,7 @@ public class UtilisateurService {
         String nouvellePhoto = photoStockage.enregistrer(fichier);
         utilisateur.setPhotoPath(nouvellePhoto);
         photoStockage.supprimer(anciennePhoto);
-        return UtilisateurResponse.depuis(utilisateur);
+        return repondre(utilisateur);
     }
 
     // Renvoie le chemin de la photo d'un utilisateur, ou une 404 s'il n'en a pas
@@ -125,6 +135,11 @@ public class UtilisateurService {
     private Utilisateur chercher(Long id) {
         return utilisateurRepository.findById(id)
                 .orElseThrow(() -> new RessourceIntrouvableException("Utilisateur " + id + " introuvable"));
+    }
+
+    // Méthode interne : construit la réponse d'un seul utilisateur, avec ses badges
+    private UtilisateurResponse repondre(Utilisateur u) {
+        return UtilisateurResponse.depuis(u, badgeRepository.findByUtilisateurId(u.getId()));
     }
 
     // Méthode interne : trouve le rôle ou lève une exception 404

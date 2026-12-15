@@ -1,8 +1,11 @@
 package com.badgenfc.user;
 
+import com.badgenfc.badge.Badge;
+import com.badgenfc.badge.StatutBadge;
 import com.badgenfc.door.Porte;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -17,9 +20,10 @@ public record UtilisateurResponse(
         String roleNom,
         Set<Long> portesEnExceptionIds,
         String photoUrl,
+        StatutBadge statutBadge,
         Instant creeLe
 ) {
-    public static UtilisateurResponse depuis(Utilisateur u) {
+    public static UtilisateurResponse depuis(Utilisateur u, List<Badge> badges) {
         // On n'expose jamais le chemin sur le disque, seulement l'url de l'API
         String photoUrl = u.getPhotoPath() == null
                 ? null
@@ -39,7 +43,18 @@ public record UtilisateurResponse(
                 u.getRole().getNom(),
                 porteIds,
                 photoUrl,
+                statutDe(badges),
                 u.getCreeLe()
         );
+    }
+
+    private static StatutBadge statutDe(List<Badge> badges) {
+        if (badges.isEmpty()) {
+            return null;
+        }
+        if (badges.stream().anyMatch(b -> b.getStatut() == StatutBadge.ACTIF)) {
+            return StatutBadge.ACTIF;
+        }
+        return StatutBadge.BLOQUE;
     }
 }
