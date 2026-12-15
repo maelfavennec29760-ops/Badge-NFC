@@ -57,3 +57,9 @@ export type Role = {
     groupeId: number
     groupeNom: string
 }
+
+// Calqué sur GroupeResponse.java
+export type Groupe = {
+    id: number
+    nom: string
+}

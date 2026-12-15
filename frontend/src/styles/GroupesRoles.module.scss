@@ -1,0 +1,23 @@
+@use 'variables' as *;
+
+// Les groupes à gauche, les rôles à droite
+.contenu {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.groupes {
+  flex: 2;
+  min-width: 280px;
+}
+
+.roles {
+  flex: 3;
+  min-width: 0;
+}
+
+.titre {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
