@@ -2,14 +2,15 @@ import { useApi } from '../api/useApi'
 import type { Badge, Utilisateur } from '../api/types'
 import { ErrorState, LoadingState } from './States'
 import { useState } from 'react'
-import { Ban, LockOpen } from 'lucide-react'
+import { useNavigate } from 'react-router'
+import { Ban, LockOpen, CreditCard } from 'lucide-react'
 import { debloquerBadge } from '../api/badges'
+import { MOTIFS } from '../api/libelles'
 import styles from '../styles/FicheUtilisateur.module.scss'
 import PhotoUtilisateur from './PhotoUtilisateur'
 import BloquerBadgeModal from './BloquerBadgeModal'
 import Button from './Button'
 import StatusBadge from './StatusBadge'
-import { MOTIFS } from '../api/libelles'
 import PortesException from './PortesException'
 
 type Props = {
@@ -30,6 +31,8 @@ export default function FicheUtilisateur({ utilisateur, onModifie }: Props) {
     const [envoi, setEnvoi] = useState(false)
     const [erreurAction, setErreurAction] = useState<string | null>(null)
     const [modaleOuverte, setModaleOuverte] = useState(false)
+    const navigate = useNavigate()
+    const peutEncoder = utilisateur.actif && badges !== null && !badgeActif
 
     function apresBlocage() {
         setModaleOuverte(false)
@@ -98,6 +101,13 @@ export default function FicheUtilisateur({ utilisateur, onModifie }: Props) {
                 <div className={styles.actions}>
                     <Button variante="secondaire" icone={LockOpen} disabled={envoi} onClick={() => debloquer(badge.id)}>
                         {envoi ? "Déblocage..." : "Débloquer le badge"}
+                    </Button>
+                </div>
+            )}
+            {peutEncoder && (
+                <div className={styles.actions}>
+                    <Button icone={CreditCard} onClick={() => navigate(`/encodage?utilisateurId=${utilisateur.id}`)}>
+                        Encoder un badge
                     </Button>
                 </div>
             )}
