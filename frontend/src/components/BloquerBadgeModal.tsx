@@ -1,16 +1,11 @@
 import { useState } from 'react'
 import { bloquerBadge } from '../api/badges'
 import type { Badge, MotifBlocage } from '../api/types'
+import { MOTIFS } from '../api/libelles'
 import Button from './Button'
 import Modal from './Modal'
 import styles from '../styles/BloquerBadgeModal.module.scss'
 
-const MOTIFS: Record<MotifBlocage, string> = {
-    "PERDU": "Badge perdu",
-    "VOLE": "Badge volé",
-    "DEPART": "Départ du salarié",
-    "AUTRE": "Autre"
-}
 
 type Props = {
     badge: Badge

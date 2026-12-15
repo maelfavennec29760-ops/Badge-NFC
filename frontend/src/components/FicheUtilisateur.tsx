@@ -1,12 +1,15 @@
 import { useApi } from '../api/useApi'
 import type { Badge, Utilisateur } from '../api/types'
 import { ErrorState, LoadingState } from './States'
+import { useState } from 'react'
+import { Ban, LockOpen } from 'lucide-react'
+import { debloquerBadge } from '../api/badges'
 import styles from '../styles/FicheUtilisateur.module.scss'
 import PhotoUtilisateur from './PhotoUtilisateur'
-import { useState } from 'react'
-import { Ban } from 'lucide-react'
 import BloquerBadgeModal from './BloquerBadgeModal'
 import Button from './Button'
+import StatusBadge from './StatusBadge'
+import { MOTIFS } from '../api/libelles'
 
 type Props = {
     utilisateur: Utilisateur
@@ -21,12 +24,30 @@ function formaterDate(iso: string): string {
 export default function FicheUtilisateur({ utilisateur, onModifie }: Props) {
     const { donnees: badges, erreur, recharger } = useApi<Badge[]>(`/api/badges?utilisateurId=${utilisateur.id}`)
     const badgeActif = badges?.find((b) => b.statut === "ACTIF")
+    const dernierBadge: Badge | undefined = [...(badges ?? [])].sort((a, b) => b.encodeLe.localeCompare(a.encodeLe))[0]
+    const badge = badgeActif ?? dernierBadge
+    const [envoi, setEnvoi] = useState(false)
+    const [erreurAction, setErreurAction] = useState<string | null>(null)
     const [modaleOuverte, setModaleOuverte] = useState(false)
 
     function apresBlocage() {
         setModaleOuverte(false)
         recharger()
         onModifie()
+    }
+
+    async function debloquer(id: number) {
+        setEnvoi(true)
+        setErreurAction(null)
+        try {
+            await debloquerBadge(id)
+            recharger()
+            onModifie()
+        } catch (e) {
+            setErreurAction(e instanceof Error ? e.message : "Erreur lors du déblocage")
+        } finally {
+            setEnvoi(false)
+        }
     }
 
     return (
@@ -45,8 +66,20 @@ export default function FicheUtilisateur({ utilisateur, onModifie }: Props) {
                 <dl className={styles.infos}>
                     <div><dt>Rôle</dt><dd>{utilisateur.roleNom}</dd></div>
                     <div><dt>Compte</dt><dd>{utilisateur.actif ? "Actif" : "Désactivé"}</dd></div>
-                    <div><dt>Carte</dt><dd>{badgeActif?.uidCarte ?? "-"}</dd></div>
-                    <div><dt>Encodé le</dt><dd>{badgeActif ? formaterDate(badgeActif.encodeLe) : "-"}</dd></div>
+                    <div><dt>Carte</dt><dd>{badge?.uidCarte ?? "-"}</dd></div>
+                    <div><dt>Encodé le</dt><dd>{badge ? formaterDate(badge.encodeLe) : "-"}</dd></div>
+                    {badge?.statut === "BLOQUE" && (
+                        <>
+                            <div><dt>Badge</dt><dd><StatusBadge statut="bloque"/></dd></div>
+                            <div>
+                                <dt>Motif</dt>
+                                <dd>
+                                    {badge.motifBlocage ? MOTIFS[badge.motifBlocage] : "-"}
+                                    {badge.bloqueLe && `(${formaterDate(badge.bloqueLe)})`}
+                                </dd>
+                            </div>
+                        </>
+                    )}
                 </dl>
             )}
             {badgeActif && (
@@ -59,6 +92,14 @@ export default function FicheUtilisateur({ utilisateur, onModifie }: Props) {
             {modaleOuverte && badgeActif && (
                 <BloquerBadgeModal badge={badgeActif} onFermer={() => setModaleOuverte(false)} onBloque={apresBlocage}/>
             )}
+            {badge?.statut === "BLOQUE" && (
+                <div className={styles.actions}>
+                    <Button variante="secondaire" icone={LockOpen} disabled={envoi} onClick={() => debloquer(badge.id)}>
+                        {envoi ? "Déblocage..." : "Débloquer le badge"}
+                    </Button>
+                </div>
+            )}
+            {erreurAction && <p className={styles.erreur} role="alert">{erreurAction}</p>}
         </section>
     )
 }

@@ -7,3 +7,9 @@ export function bloquerBadge(id: number, motif: MotifBlocage): Promise<Badge> {
         body: JSON.stringify({ motif })
     })
 }
+
+export function debloquerBadge(id: number): Promise<Badge> {
+    return appelApi<Badge>(`/api/badges/${id}/debloquer`, {
+        method: "PATCH"
+    })
+}
