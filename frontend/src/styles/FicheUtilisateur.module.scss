@@ -60,3 +60,10 @@
     font-weight: 600;
   }
 }
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid $bordure;
+}

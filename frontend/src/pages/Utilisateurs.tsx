@@ -54,7 +54,7 @@ export default function Utilisateurs() {
                     </div>
                     {selectionne && (
                         <div className={styles.panneau}>
-                            <FicheUtilisateur utilisateur={selectionne}/>
+                            <FicheUtilisateur utilisateur={selectionne} onModifie={recharger}/>
                         </div>
                     )}
                 </div>
