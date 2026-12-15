@@ -65,7 +65,7 @@ export default function FicheUtilisateur({ utilisateur, onModifie }: Props) {
         
         <section className={styles.fiche} aria-label="Fiche du salarié">
             <div className={styles.identite}>
-                <PhotoUtilisateur key={utilisateur.id} utilisateur={utilisateur}/>
+                <PhotoUtilisateur key={utilisateur.id} utilisateur={utilisateur} onModifie={onModifie}/>
                 <div>
                     <h2>{utilisateur.nom} {utilisateur.prenom}</h2>
                     <p>{utilisateur.matricule} · {utilisateur.service ?? "Sans service"}</p>

@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Photos envoyées par l'application (données personnelles)
+backend/uploads/

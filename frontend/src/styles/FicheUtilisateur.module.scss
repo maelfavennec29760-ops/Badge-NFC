@@ -72,3 +72,42 @@
   font-size: 14px;
   color: $refuse;
 }
+
+.blocPhoto {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 120px;
+}
+
+.changerPhoto {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: $primaire;
+  cursor: pointer;
+
+  &:hover {
+    color: $primaire-survol;
+  }
+
+  // Le champ est invisible, mais reste utilisable au clavier
+  input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+  }
+
+  &:focus-within {
+    outline: 2px solid $primaire;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}

@@ -26,3 +26,13 @@ export function modifierUtilisateur(utilisateurId: number, requete: UtilisateurR
         body: JSON.stringify(requete)
     })
 }
+
+export function envoyerPhoto(utilisateurId: number, fichier: File): Promise<Utilisateur> {
+    // Un fichier ne s'envoie pas en JSON -> on utilise un FormData
+    const formulaire = new FormData()
+    formulaire.append("fichier", fichier)
+    return appelApi<Utilisateur>(`/api/utilisateurs/${utilisateurId}/photo`, {
+        method: "POST",
+        body: formulaire
+    })
+}
