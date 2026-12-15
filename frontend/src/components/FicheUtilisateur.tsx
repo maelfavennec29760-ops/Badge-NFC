@@ -10,6 +10,7 @@ import BloquerBadgeModal from './BloquerBadgeModal'
 import Button from './Button'
 import StatusBadge from './StatusBadge'
 import { MOTIFS } from '../api/libelles'
+import PortesException from './PortesException'
 
 type Props = {
     utilisateur: Utilisateur
@@ -82,6 +83,7 @@ export default function FicheUtilisateur({ utilisateur, onModifie }: Props) {
                     )}
                 </dl>
             )}
+            <PortesException utilisateur={utilisateur} onModifie={onModifie}/>
             {badgeActif && (
                 <div className={styles.actions}>
                     <Button variante="danger" icone={Ban} onClick={() => setModaleOuverte(true)}>

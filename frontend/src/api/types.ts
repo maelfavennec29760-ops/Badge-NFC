@@ -29,3 +29,13 @@ export type Badge = {
     bloqueLe: string | null
     utilisateurId: number
 }
+
+// Calculé sur PorteResponse.java
+export type Porte = {
+    id: number
+    numero: number
+    nom: string
+    svgId: string | null
+    zoneId: number
+    zoneNom: string
+}
