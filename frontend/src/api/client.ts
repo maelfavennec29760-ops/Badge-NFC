@@ -8,7 +8,7 @@ export class SessionExpireeError extends Error {
     }
 }
 
-export async function appelApi<T>(chemin: string, options: RequestInit = {}): Promise<T> {
+export async function envoyer(chemin: string, options: RequestInit = {}): Promise<Response> {
     const enTetes = new Headers(options.headers)
     const token = lireToken()
     if(token) {
@@ -37,8 +37,20 @@ export async function appelApi<T>(chemin: string, options: RequestInit = {}): Pr
     if(!reponse.ok) {
         throw new Error(`Erreur du serveur (${reponse.status})`)
     }
+    return reponse
+}
+
+// Pour les routes qui renvoient du JSON
+export async function appelApi<T>(chemin: string, options: RequestInit = {}): Promise<T> {
+    const reponse = await envoyer(chemin, options)
     if(reponse.status === 204) {
         return undefined as T // Pas de contenu (ex : une suppression)
     }
     return (await reponse.json()) as T
+}
+
+// Pour les routes qui renvoient un fichier (photo, export)
+export async function appelApiFichier(chemin: string): Promise<Blob> {
+    const reponse = await envoyer(chemin)
+    return reponse.blob()
 }

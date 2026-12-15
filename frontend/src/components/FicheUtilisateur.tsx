@@ -2,6 +2,7 @@ import { useApi } from '../api/useApi'
 import type { Badge, Utilisateur } from '../api/types'
 import { ErrorState, LoadingState } from './States'
 import styles from '../styles/FicheUtilisateur.module.scss'
+import PhotoUtilisateur from './PhotoUtilisateur'
 
 // "2026-12-03T10:37:06Z" → "03/12/2026"
 function formaterDate(iso: string): string {
@@ -16,9 +17,7 @@ export default function FicheUtilisateur({ utilisateur }: { utilisateur: Utilisa
     return (
         <section className={styles.fiche} aria-label="Fiche du salarié">
             <div className={styles.identite}>
-                <div className={styles.photo} aria-hidden="true">
-                    {utilisateur.nom[0]}{utilisateur.prenom[0]}
-                </div>
+                <PhotoUtilisateur key={utilisateur.id} utilisateur={utilisateur}/>
                 <div>
                     <h2>{utilisateur.nom} {utilisateur.prenom}</h2>
                     <p>{utilisateur.matricule} · {utilisateur.service ?? "Sans service"}</p>

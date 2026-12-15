@@ -39,6 +39,7 @@
   color: $primaire;
   background: rgba($primaire, 0.1);
   border-radius: $rayon-carte;
+  object-fit: cover;
 }
 
 .infos {
