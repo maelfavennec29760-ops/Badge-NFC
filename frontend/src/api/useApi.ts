@@ -2,11 +2,17 @@ import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { appelApi, SessionExpireeError } from './client'
 
+// La dernière réponse reçu, avec la demande à laquelle elle correspond
+type Resultat<T> = {
+    chemin: string
+    version: number
+    donnees: T | null
+    erreur: string | null 
+}
+
 // Charge les données d'une route GET. chemin = null : on n'appelle rien (pas encore prêt)
 export function useApi<T>(chemin: string | null) {
-    const [donnees, setDonnees] = useState<T | null>(null)
-    const [erreur, setErreur] = useState<string | null>(null)
-    const [chargement, setChargement] = useState(chemin !== null)
+    const [resultat, setResultat] = useState<Resultat<T> | null>(null)
     const [version, setVersion] = useState(0)
     const navigate = useNavigate()
     const { pathname } = useLocation()
@@ -16,11 +22,9 @@ export function useApi<T>(chemin: string | null) {
             return
         }
         let annule = false
-        setChargement(true)
-        setErreur(null)
         appelApi<T>(chemin)
-            .then((resultat) => {
-                if(!annule) setDonnees(resultat)
+            .then((donnees) => {
+                if(!annule) setResultat({ chemin, version, donnees, erreur: null })
             })
             .catch((e: unknown) => {
                 if(annule) return
@@ -28,10 +32,8 @@ export function useApi<T>(chemin: string | null) {
                     navigate('/connexion', { replace: true, state: { depuis: pathname, message: e.message } })
                     return
                 }
-                setErreur(e instanceof Error ? e.message : "Erreur inattentdue")
-            })
-            .finally(() => {
-                if(!annule) setChargement(false)
+                const erreur = e instanceof Error ? e.message : "Erreur inattendue"
+                setResultat({ chemin, version, donnees: null, erreur })
             })
         // Si le composant disparaît ou si le chemin change avant la réponse, on ignore l'ancienne réponse
         return () => {
@@ -42,5 +44,12 @@ export function useApi<T>(chemin: string | null) {
     // Pour relancer l'appel (après un ajout, une suppression)
     const recharger = useCallback(() => setVersion((v) => v + 1), [])
     
-    return { donnees, erreur, chargement, recharger }
+    const memeChemin = resultat !== null && resultat.chemin === chemin
+    const aJour = memeChemin && resultat.version === version
+    return {
+        donnees: memeChemin ? resultat.donnees : null, // Gardé pendant un rechargement
+        erreur: aJour ? resultat.erreur : null,
+        chargement: chemin !== null && !aJour,
+        recharger
+    }
 }
