@@ -8,7 +8,18 @@ export class SessionExpireeError extends Error {
     }
 }
 
-export async function envoyer(chemin: string, options: RequestInit = {}): Promise<Response> {
+export async function lireErreur(reponse: Response): Promise<string> {
+    const secours = `Erreur du serveur (${reponse.status})`
+    try {
+        const probleme: { detail?: string; erreurs?: Record<string, string> } = await reponse.json()
+        if(probleme.erreurs) return Object.values(probleme.erreurs).join(". ")
+        return probleme.detail ?? secours
+    } catch {
+        return secours // Réponse vide, ou pas en JSON
+    }
+}
+
+async function envoyer(chemin: string, options: RequestInit = {}): Promise<Response> {
     const enTetes = new Headers(options.headers)
     const token = lireToken()
     if(token) {
@@ -35,7 +46,7 @@ export async function envoyer(chemin: string, options: RequestInit = {}): Promis
         throw new Error("Accès refusé")
     }
     if(!reponse.ok) {
-        throw new Error(`Erreur du serveur (${reponse.status})`)
+        throw new Error(await lireErreur(reponse))
     }
     return reponse
 }

@@ -30,7 +30,7 @@ export type Badge = {
     utilisateurId: number
 }
 
-// Calculé sur PorteResponse.java
+// Calqué sur PorteResponse.java
 export type Porte = {
     id: number
     numero: number
@@ -38,4 +38,22 @@ export type Porte = {
     svgId: string | null
     zoneId: number
     zoneNom: string
+}
+
+// Calqué sur UtilisateurRequest.java
+export type UtilisateurRequete = {
+    matricule: string
+    nom: string
+    prenom: string
+    service: string | null
+    roleId: number
+}
+
+// Calqué sur RoleResponse.java
+export type Role = {
+    id: number
+    nom: string
+    accesDimanche: boolean
+    groupeId: number
+    groupeNom: string
 }

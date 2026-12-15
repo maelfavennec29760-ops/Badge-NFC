@@ -3,7 +3,7 @@ import type { Badge, Utilisateur } from '../api/types'
 import { ErrorState, LoadingState } from './States'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Ban, LockOpen, CreditCard } from 'lucide-react'
+import { Ban, LockOpen, CreditCard, Pencil } from 'lucide-react'
 import { debloquerBadge } from '../api/badges'
 import { MOTIFS } from '../api/libelles'
 import styles from '../styles/FicheUtilisateur.module.scss'
@@ -12,6 +12,7 @@ import BloquerBadgeModal from './BloquerBadgeModal'
 import Button from './Button'
 import StatusBadge from './StatusBadge'
 import PortesException from './PortesException'
+import UtilisateurModal from './UtilisateurModal'
 
 type Props = {
     utilisateur: Utilisateur
@@ -31,12 +32,18 @@ export default function FicheUtilisateur({ utilisateur, onModifie }: Props) {
     const [envoi, setEnvoi] = useState(false)
     const [erreurAction, setErreurAction] = useState<string | null>(null)
     const [modaleOuverte, setModaleOuverte] = useState(false)
+    const [edition, setEdition] = useState(false)
     const navigate = useNavigate()
     const peutEncoder = utilisateur.actif && badges !== null && !badgeActif
 
     function apresBlocage() {
         setModaleOuverte(false)
         recharger()
+        onModifie()
+    }
+
+    function apresModification() {
+        setEdition(false)
         onModifie()
     }
 
@@ -110,6 +117,12 @@ export default function FicheUtilisateur({ utilisateur, onModifie }: Props) {
                         Encoder un badge
                     </Button>
                 </div>
+            )}
+            <div className={styles.actions}>
+                <Button variante="secondaire" icone={Pencil} onClick={() => setEdition(true)}>Modifier</Button>
+            </div>
+            {edition && (
+                <UtilisateurModal utilisateur={utilisateur} onFermer={() => setEdition(false)} onEnregistrer={apresModification}/>
             )}
             {erreurAction && <p className={styles.erreur} role="alert">{erreurAction}</p>}
         </section>
