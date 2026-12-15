@@ -1,0 +1,52 @@
+@use 'variables' as *;
+
+// La carte blanche autour du tableau
+.conteneur {
+  overflow-x: auto;
+  background: $carte;
+  border: 1px solid $bordure;
+  border-radius: $rayon-carte;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  th,
+  td {
+    padding: 12px 16px;
+    text-align: left;
+  }
+
+  th {
+    font-size: 13px;
+    font-weight: 600;
+    color: $texte-secondaire;
+    background: $fond-entete-tableau;
+  }
+
+  td {
+    border-top: 1px solid $bordure;
+  }
+}
+
+.cliquable {
+  cursor: pointer;
+
+  &:hover {
+    background: $fond-entete-tableau;
+  }
+
+  // Contour visible quand on navigue au clavier
+  &:focus-visible {
+    outline: 2px solid $primaire;
+    outline-offset: -2px;
+  }
+}
+
+// Après .cliquable, pour garder la couleur même au survol
+.selectionnee,
+.selectionnee:hover {
+  background: rgba($primaire, 0.08);
+}
