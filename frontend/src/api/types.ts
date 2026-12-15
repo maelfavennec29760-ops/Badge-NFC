@@ -1,3 +1,5 @@
+export type StatutBadge = "ACTIF" | "BLOQUE"
+
 // Calqué sur UtilisateurResponse.java
 export type Utilisateur = {
     id: number
@@ -11,4 +13,5 @@ export type Utilisateur = {
     porteEnExceptionIds: number[]
     photoUrl: string | null
     creeLe: string
+    statutBadge: StatutBadge | null
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useApi } from '../api/useApi'
-import type { Utilisateur } from '../api/types'
+import type { StatutBadge,Utilisateur } from '../api/types'
+import StatusBadge, { type Statut } from '../components/StatusBadge'
 import PageHeader from '../components/PageHeader'
 import { ErrorState, LoadingState } from '../components/States'
 import Table, { type Colonne } from '../components/Table'
@@ -10,8 +11,21 @@ const COLONNES: Colonne<Utilisateur>[] = [
     {cle: "nom", titre: "Nom", rendu: (u) => `${u.nom} ${u.prenom}`},
     {cle: "matricule", titre: "Matricule", rendu: (u) => u.matricule},
     {cle: "role", titre: "Rôle", rendu: (u) => u.roleNom},
-    {cle: "service", titre: "Service", rendu: (u) => u.service ?? "-"}
+    {cle: "service", titre: "Service", rendu: (u) => u.service ?? "-"},
+    {cle: "badge", titre: "Badge", rendu: (u) => <StatusBadge statut={versStatut(u.statutBadge)} />}
 ]
+
+// Traduit le statut du back vers celui du composant
+function versStatut(statut: StatutBadge | null): Statut {
+    switch (statut) {
+        case "ACTIF":
+            return "actif"
+        case "BLOQUE":
+            return "bloque"
+        case null:
+            return "non-encode"
+    }
+}
 
 export default function Utilisateurs() {
     const { donnees, erreur, recharger } = useApi<Utilisateur[]>('/api/utilisateurs')

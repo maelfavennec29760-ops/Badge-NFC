@@ -1,10 +1,10 @@
 import styles from '../styles/StatusBadge.module.scss'
 
-export type Statut = "autorise" | "refuse" | "actif" | "bloque" | "en-ligne" | "hors-ligne"
+export type Statut = "autorise" | "refuse" | "actif" | "bloque" | "en-ligne" | "hors-ligne" | "non-encode"
 
 type ConfigStatut = {
     libelle: string
-    couleur: "vert" | "rouge" | "orange"
+    couleur: "vert" | "rouge" | "orange" | "neutre"
 }
 
 // Pour chaque statut : le texte affiché et la couleur
@@ -14,7 +14,8 @@ const CONFIG: Record<Statut, ConfigStatut> = {
     "actif": { libelle: "Actif", couleur: "vert" },
     "bloque": { libelle: "Bloqué", couleur: "rouge" },
     "en-ligne": { libelle: "En-ligne", couleur: "vert" },
-    "hors-ligne": { libelle: "Hors-ligne", couleur: "orange" }
+    "hors-ligne": { libelle: "Hors-ligne", couleur: "orange" },
+    "non-encode": { libelle: "Non encodé", couleur: "neutre" }
 }
 
 export default function StatusBadge({ statut }: { statut: Statut }) {
