@@ -69,3 +69,14 @@
   font-size: 14px;
   color: $refuse;
 }
+
+// Pousse le bouton Supprimer à gauche du pied de la modale
+.supprimer {
+  margin-right: auto;
+}
+
+.aide {
+  margin: 0;
+  font-size: 14px;
+  color: $texte-secondaire;
+}

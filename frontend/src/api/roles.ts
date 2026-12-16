@@ -14,3 +14,9 @@ export function modifierRole(roleId: number, requete: RoleRequete): Promise<Role
         body: JSON.stringify(requete)
     })
 }
+
+export function supprimerRole(roleId: number): Promise<void> {
+    return appelApi<void>(`/api/roles/${roleId}`, {
+        method: "DELETE"
+    })
+}

@@ -7,6 +7,7 @@ import PageHeader from '../components/PageHeader'
 import Table, { type Colonne } from '../components/Table'
 import Button from '../components/Button'
 import RoleModal from '../components/RoleModal'
+import GroupeModal from '../components/GroupeModal'
 import styles from '../styles/GroupesRoles.module.scss'
 
 const COLONNES_ROLES: Colonne<Role>[] = [
@@ -21,6 +22,7 @@ export default function GroupesRoles() {
     const roles = useApi<Role[]>('/api/roles')
     const [idGroupe, setIdGroupe] = useState<number | null>(null) // null = tous les rôles
     const [modale, setModale] = useState<{ role: Role | null } | null>(null) // null = fermé, { role: null } = création, { role } = modification
+    const [modaleGroupe, setModaleGroupe] = useState<{ groupe: Groupe | null } | null>(null)
 
     const listeRoles = roles.donnees ?? []
 
@@ -32,6 +34,8 @@ export default function GroupesRoles() {
     const rolesVisible: Role[] = idGroupe === null
         ? listeRoles
         : listeRoles.filter((role) => role.groupeId === idGroupe)
+
+    const groupeChoisi = groupes.donnees?.find((g) => g.id === idGroupe) ?? null
 
     function choisirGroupe(groupe: Groupe) {
         setIdGroupe((prevId) => (prevId === groupe.id ? null : groupe.id))
@@ -45,6 +49,16 @@ export default function GroupesRoles() {
     function apresEnregistrement() {
         setModale(null)
         roles.recharger()
+    }
+
+    function apresGroupe() {
+        setModaleGroupe(null)
+        toutRecharger() // Les rôles aussi : ils affichent le nom de leur groupe
+    }
+
+    function apresSuppressionGroupe() {
+        setIdGroupe(null)
+        apresGroupe()
     }
 
     const erreur = groupes.erreur ?? roles.erreur
@@ -62,7 +76,15 @@ export default function GroupesRoles() {
             {!erreur && pret && (
                 <div className={styles.contenu}>
                     <section className={styles.groupes}>
-                        <h2 className={styles.titre}>Groupes</h2>
+                        <div className={styles.enteteGroupes}>
+                            <h2 className={styles.titre}>Groupes</h2>
+                            <div className={styles.boutons}>
+                                {groupeChoisi && (
+                                    <Button variante="secondaire" onClick={() => setModaleGroupe({ groupe: groupeChoisi })}>Modifier</Button>
+                                )}
+                                <Button variante="secondaire" icone={Plus} onClick={() => setModaleGroupe({ groupe: null })}>Nouveau</Button>
+                            </div>
+                        </div>
                         <Table colonnes={colonnesGroupes} lignes={groupes.donnees ?? []}
                                cleLigne={(g) => g.id} onClicLigne={choisirGroupe}
                                ligneSelectionnee={idGroupe} messageVide="Aucun groupe"
@@ -76,6 +98,11 @@ export default function GroupesRoles() {
             )}
             {modale && (
                 <RoleModal role={modale.role} groupes={groupes.donnees ?? []} groupeParDefaut={idGroupe} onFermer={() => setModale(null)} onEnregistrer={apresEnregistrement}/>
+            )}
+            {modaleGroupe && (
+                <GroupeModal groupe={modaleGroupe.groupe} nbRoles={listeRoles.filter((r) => r.groupeId === modaleGroupe.groupe?.id).length}
+                             onFermer={() => setModaleGroupe(null)} onEnregistrer={apresGroupe} onSupprimer={apresSuppressionGroupe}
+                />
             )}
         </>
     )

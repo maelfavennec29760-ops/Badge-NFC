@@ -21,3 +21,20 @@
   margin: 0 0 12px;
   font-size: 16px;
 }
+
+.enteteGroupes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+
+  .titre {
+    margin: 0;
+  }
+}
+
+.boutons {
+  display: flex;
+  gap: 8px;
+}

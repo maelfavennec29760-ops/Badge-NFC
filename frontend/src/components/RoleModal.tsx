@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { creerRole, modifierRole } from '../api/roles'
+import { creerRole, modifierRole, supprimerRole } from '../api/roles'
 import type { Groupe, Role, RoleRequete, Zone } from '../api/types'
 import { useApi } from '../api/useApi'
+import { Trash2 } from 'lucide-react'
 import Button from './Button'
 import Modal from './Modal'
 import styles from '../styles/RoleModal.module.scss'
@@ -46,12 +47,28 @@ export default function RoleModal({ role, groupes, groupeParDefaut, onFermer, on
         }
     }
 
+    async function supprimer() {
+        if(!role || !window.confirm(`Supprimer le rôle "${role.nom}"`)) return
+        setEnvoi(true)
+        setErreur(null)
+        try {
+            await supprimerRole(role.id)
+            onEnregistrer()
+        } catch (e) {
+            setErreur(e instanceof Error ? e.message: "Erreur inattendue")
+            setEnvoi(false)
+        }
+    }
+
     const message = erreurZones ?? erreur
 
     return (
         <Modal ouverte titre={role ? "Modifier le rôle" : "Nouveau rôle"} onFermer={onFermer}
                actions={
                 <>
+                    {role && (
+                        <Button variante="danger" icone={Trash2} className={styles.supprimer} disabled={envoi} onClick={supprimer}>Supprimer</Button>
+                    )}
                     <Button variante="secondaire" onClick={onFermer}>Annuler</Button>
                     <Button type="submit" form="form-role" disabled={envoi || !zones}>{envoi ? "Enregistrement..." : "Enregistrer"}</Button>
                 </>
