@@ -5,6 +5,9 @@ import Table, { type Colonne } from '../components/Table'
 import PageHeader from '../components/PageHeader'
 import { ErrorState, LoadingState } from '../components/States'
 import styles from '../styles/ZonesPortes.module.scss'
+import { Plus } from 'lucide-react'
+import Button from '../components/Button'
+import ZoneModal from '../components/ZoneModal'
 
 const COLONNES_PORTES: Colonne<Porte>[] = [
     {cle: "numero", titre: "N°", largeur: "70px", rendu: (p) => p.numero},
@@ -17,17 +20,20 @@ export default function ZonesPortes() {
     const zones = useApi<Zone[]>('/api/zones') // L'API renvoie une liste
     const portes = useApi<Porte[]>('/api/portes')
     const [idZone, setIdZone] = useState<number | null>(null)
+    const [modaleZone, setModaleZone] = useState<{ zone: Zone | null } | null>(null)
 
     const listePortes = portes.donnees ?? []
-
-    const portesVisibles: Porte[] = idZone === null
-        ? listePortes
-        : listePortes.filter((porte) => porte.zoneId === idZone)
 
     const colonnesZones: Colonne<Zone>[] = [
         {cle: "zone", titre: "Zone", rendu: (z) => z.nom},
         {cle: "portes", titre: "Portes", largeur: "90px", rendu: (z) => listePortes.filter((p) => p.zoneId === z.id).length}
     ]
+
+    const portesVisibles: Porte[] = idZone === null
+        ? listePortes
+        : listePortes.filter((porte) => porte.zoneId === idZone)
+
+    const zoneChoisie = zones.donnees?.find((z) => z.id === idZone) ?? null
 
     function choisirZone(zone: Zone) {
         setIdZone((prevId) => (prevId === zone.id ? null : zone.id))
@@ -38,12 +44,23 @@ export default function ZonesPortes() {
         zones.recharger()
     }
 
+    function apresZone() {
+        setModaleZone(null)
+        toutRecharger()
+    }
+
+    function apresSuppressionZone() {
+        setIdZone(null)
+        apresZone()
+    }
+
     const erreur = portes.erreur ?? zones.erreur
     const pret = portes.donnees !== null && zones.donnees !== null
 
     return (
         <>
-            <PageHeader titre="Zones et portes" />
+            <PageHeader titre="Zones et portes"
+            />
             {erreur && <ErrorState message={erreur} onReessayer={toutRecharger} />}
             {!erreur && !pret && <LoadingState />}
             {!erreur && pret && (
@@ -51,6 +68,12 @@ export default function ZonesPortes() {
                     <section className={styles.zones}>
                         <div className={styles.entete}>
                             <h2 className={styles.titre}>Zones</h2>
+                            <div className={styles.boutons}>
+                                {zoneChoisie && (
+                                    <Button variante="secondaire" onClick={() => setModaleZone({ zone: zoneChoisie })}>Modifier</Button>
+                                )}
+                                <Button variante="secondaire" icone={Plus} onClick={() => setModaleZone({ zone: null })}>Nouvelle</Button>
+                            </div>
                         </div>
                         <Table colonnes={colonnesZones} lignes={zones.donnees ?? []} cleLigne={(z) => z.id}
                                onClicLigne={choisirZone} ligneSelectionnee={idZone} messageVide="Aucune zone"
@@ -65,6 +88,9 @@ export default function ZonesPortes() {
                         />
                     </section>
                 </div>
+            )}
+            {modaleZone && (
+                <ZoneModal zone={modaleZone.zone} nbPortes={listePortes.filter((p) => p.zoneId === modaleZone.zone?.id).length} onFermer={() => setModaleZone(null)} onEnregistrer={apresZone} onSupprimer={apresSuppressionZone}/>
             )}
         </>
     )
