@@ -18,20 +18,18 @@
 }
 
 .titre {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: 16px;
 }
 
-.enteteGroupes {
+// Le titre à gauche, les boutons à droite
+.entete {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-height: 44px; // La hauteur d'un bouton, même quand il n'y en a pas
   margin-bottom: 12px;
-
-  .titre {
-    margin: 0;
-  }
 }
 
 .boutons {

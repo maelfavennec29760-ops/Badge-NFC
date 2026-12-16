@@ -76,7 +76,7 @@ export default function GroupesRoles() {
             {!erreur && pret && (
                 <div className={styles.contenu}>
                     <section className={styles.groupes}>
-                        <div className={styles.enteteGroupes}>
+                        <div className={styles.entete}>
                             <h2 className={styles.titre}>Groupes</h2>
                             <div className={styles.boutons}>
                                 {groupeChoisi && (
@@ -91,7 +91,9 @@ export default function GroupesRoles() {
                         />
                     </section>
                     <section className={styles.roles}>
-                        <h2 className={styles.titre}>Rôles</h2>
+                        <div className={styles.entete}>
+                            <h2 className={styles.titre}>Rôles</h2>
+                        </div>
                         <Table colonnes={COLONNES_ROLES} lignes={rolesVisible} cleLigne={(r) => r.id} onClicLigne={(r) => setModale({ role: r })} messageVide="Aucun rôle dans ce groupe"/>
                     </section>
                 </div>
