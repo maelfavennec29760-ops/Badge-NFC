@@ -1,0 +1,38 @@
+@use 'variables' as *;
+
+// Les zones à gauche, les portes à droite
+.contenu {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.zones {
+  flex: 2;
+  min-width: 280px;
+}
+
+.portes {
+  flex: 3;
+  min-width: 0;
+}
+
+// Le titre à gauche, les boutons à droite
+.entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin-bottom: 12px;
+}
+
+.titre {
+  margin: 0;
+  font-size: 16px;
+}
+
+.boutons {
+  display: flex;
+  gap: 8px;
+}
