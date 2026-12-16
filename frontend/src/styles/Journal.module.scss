@@ -1,0 +1,8 @@
+@use 'variables' as *;
+
+// Les pastilles Autorisé / Refusé et Hors-ligne, côte à côte
+.pastilles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

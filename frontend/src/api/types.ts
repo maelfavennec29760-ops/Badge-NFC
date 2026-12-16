@@ -86,3 +86,40 @@ export type PorteRequete = {
     svgId: string
     zoneId: number
 }
+
+export type ResultatAcces = "AUTORISE" | "REFUSE"
+
+// Calqué sur MotifRefus.java
+export type MotifRefus = 
+    | "BADGE_INCONNU"
+    | "BADGE_BLOQUE"
+    | "SIGNATURE_INVALIDE"
+    | "UTILISATEUR_INACTIF"
+    | "ACCES_NON_AUTORISE"
+    | "FERMETURE_DIMANCHE"
+    | "CARTE_NON_CORRESPONDANTE"
+
+// Une page de résultats, telle que Spring la renvoie (PagedModel)
+export type PageResultat<T> = {
+    content: T[]
+    page :{
+        size: number
+        number: number // Commence à 0
+        totalElements: number
+        totalPage: number
+    }
+}
+
+// Calqué sur JournalAccesDto.java
+export type Passage = {
+    id: number
+    horodatage: string // Date au format ISO, en UTC
+    resultat: ResultatAcces
+    motif: MotifRefus | null // null si l'accès est autorisé
+    uidCarte: string
+    horsLigne: boolean
+    porteId: number
+    porteNom: string
+    utilisateurId: number | null // null si le badge est inconnu
+    utilisateurNom: string | null
+}
