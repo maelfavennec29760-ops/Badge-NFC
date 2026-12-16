@@ -56,10 +56,25 @@ export type Role = {
     accesDimanche: boolean
     groupeId: number
     groupeNom: string
+    zoneIds: number[]
 }
 
 // Calqué sur GroupeResponse.java
 export type Groupe = {
+    id: number
+    nom: string
+}
+
+// Calqué sur RoleRequest.java
+export type RoleRequete = {
+    nom: string
+    accesDimanche: boolean
+    groupeId: number
+    zoneIds: number[]
+}
+
+// Calqué sur ZoneResponse.java
+export type Zone = {
     id: number
     nom: string
 }

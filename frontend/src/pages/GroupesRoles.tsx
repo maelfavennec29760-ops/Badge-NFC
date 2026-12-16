@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import type { Groupe, Role } from '../api/types'
 import { useApi } from '../api/useApi'
-import PageHeader from '../components/PageHeader'
 import { ErrorState, LoadingState } from '../components/States'
+import { Plus } from 'lucide-react'
+import PageHeader from '../components/PageHeader'
 import Table, { type Colonne } from '../components/Table'
+import Button from '../components/Button'
+import RoleModal from '../components/RoleModal'
 import styles from '../styles/GroupesRoles.module.scss'
 
 const COLONNES_ROLES: Colonne<Role>[] = [
@@ -17,6 +20,7 @@ export default function GroupesRoles() {
     const groupes = useApi<Groupe[]>('/api/groupes')
     const roles = useApi<Role[]>('/api/roles')
     const [idGroupe, setIdGroupe] = useState<number | null>(null) // null = tous les rôles
+    const [modale, setModale] = useState<{ role: Role | null } | null>(null) // null = fermé, { role: null } = création, { role } = modification
 
     const listeRoles = roles.donnees ?? []
 
@@ -38,12 +42,21 @@ export default function GroupesRoles() {
         roles.recharger()
     }
 
+    function apresEnregistrement() {
+        setModale(null)
+        roles.recharger()
+    }
+
     const erreur = groupes.erreur ?? roles.erreur
     const pret = groupes.donnees !== null && roles.donnees !== null
 
     return (
         <>
-            <PageHeader titre="Groupes et rôles" />
+            <PageHeader titre="Groupes et rôles"
+                        actions={
+                            <Button icone={Plus} disabled={!pret} onClick={() => setModale({ role:null })}>Nouveau rôle</Button>
+                        }
+            />
             {erreur && <ErrorState message={erreur} onReessayer={toutRecharger} />}
             {!erreur && !pret && <LoadingState />}
             {!erreur && pret && (
@@ -57,9 +70,12 @@ export default function GroupesRoles() {
                     </section>
                     <section className={styles.roles}>
                         <h2 className={styles.titre}>Rôles</h2>
-                        <Table colonnes={COLONNES_ROLES} lignes={rolesVisible} cleLigne={(r) => r.id} messageVide="Aucun rôle dans ce groupe"/>
+                        <Table colonnes={COLONNES_ROLES} lignes={rolesVisible} cleLigne={(r) => r.id} onClicLigne={(r) => setModale({ role: r })} messageVide="Aucun rôle dans ce groupe"/>
                     </section>
                 </div>
+            )}
+            {modale && (
+                <RoleModal role={modale.role} groupes={groupes.donnees ?? []} groupeParDefaut={idGroupe} onFermer={() => setModale(null)} onEnregistrer={apresEnregistrement}/>
             )}
         </>
     )
