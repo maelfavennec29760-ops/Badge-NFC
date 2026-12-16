@@ -78,3 +78,11 @@ export type Zone = {
     id: number
     nom: string
 }
+
+// Calqué sur PorteRequest.java
+export type PorteRequete = {
+    numero: number
+    nom: string
+    svgId: string
+    zoneId: number
+}

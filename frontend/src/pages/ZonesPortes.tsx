@@ -8,6 +8,7 @@ import styles from '../styles/ZonesPortes.module.scss'
 import { Plus } from 'lucide-react'
 import Button from '../components/Button'
 import ZoneModal from '../components/ZoneModal'
+import PorteModal from '../components/PorteModal'
 
 const COLONNES_PORTES: Colonne<Porte>[] = [
     {cle: "numero", titre: "N°", largeur: "70px", rendu: (p) => p.numero},
@@ -21,6 +22,7 @@ export default function ZonesPortes() {
     const portes = useApi<Porte[]>('/api/portes')
     const [idZone, setIdZone] = useState<number | null>(null)
     const [modaleZone, setModaleZone] = useState<{ zone: Zone | null } | null>(null)
+    const [modalePorte, setModalePorte] = useState<{ porte: Porte | null} | null>(null)
 
     const listePortes = portes.donnees ?? []
 
@@ -49,6 +51,11 @@ export default function ZonesPortes() {
         toutRecharger()
     }
 
+    function apresPorte() {
+        setModalePorte(null)
+        portes.recharger()
+    }
+
     function apresSuppressionZone() {
         setIdZone(null)
         apresZone()
@@ -60,6 +67,9 @@ export default function ZonesPortes() {
     return (
         <>
             <PageHeader titre="Zones et portes"
+                        actions={
+                            <Button icone={Plus} disabled={!pret} onClick={() => setModalePorte({ porte: null })}>Nouvelle porte</Button>
+                        }
             />
             {erreur && <ErrorState message={erreur} onReessayer={toutRecharger} />}
             {!erreur && !pret && <LoadingState />}
@@ -84,13 +94,16 @@ export default function ZonesPortes() {
                             <h2 className={styles.titre}>Portes</h2>
                         </div>
                         <Table colonnes={COLONNES_PORTES} lignes={portesVisibles} cleLigne={(p) => p.id}
-                               messageVide="Aucune porte dans cette zone"
+                               onClicLigne={(p) => setModalePorte({ porte: p })} messageVide="Aucune porte dans cette zone"
                         />
                     </section>
                 </div>
             )}
             {modaleZone && (
                 <ZoneModal zone={modaleZone.zone} nbPortes={listePortes.filter((p) => p.zoneId === modaleZone.zone?.id).length} onFermer={() => setModaleZone(null)} onEnregistrer={apresZone} onSupprimer={apresSuppressionZone}/>
+            )}
+            {modalePorte && (
+                <PorteModal porte={modalePorte.porte} zones={zones.donnees ?? []} zoneParDefaut={idZone} onFermer={() => setModalePorte(null)} onEnregistrer={apresPorte}/>
             )}
         </>
     )
