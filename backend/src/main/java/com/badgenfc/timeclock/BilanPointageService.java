@@ -38,7 +38,7 @@ public class BilanPointageService {
     public List<PresentResponse> presents() {
         Instant limite = Instant.now().minus(regles.seuilOubli());
         return pointageRepository.trouverDerniersPointages(SensPointage.ENTREE, limite).stream()
-                .map(p -> new PresentResponse(p.getUtilisateur().getId(), p.getUtilisateur().getNom() + " " + p.getUtilisateur().getPrenom(),  p.getHorodatage()))
+                .map(p -> new PresentResponse(p.getUtilisateur().getId(), p.getUtilisateur().getPrenom() + " " + p.getUtilisateur().getNom(),  p.getHorodatage()))
                 .toList();
     }
 }
