@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { formaterDuree } from '../api/durees'
+import { formaterDuree, enMinutes } from '../api/durees'
 import type { BilanSemaine, Utilisateur, BilanJour, SessionTravail } from '../api/types'
 import { useApi } from '../api/useApi'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
-import { enMinutes } from '../api/durees'
+import { telechargerFichier } from '../api/telechargement'
 import Table, { type Colonne } from '../components/Table'
 import StatusBadge from '../components/StatusBadge'
 import PageHeader from '../components/PageHeader'
+import Button from '../components/Button'
 import filtreStyles from '../styles/Journal.module.scss'
 import styles from '../styles/Pointages.module.scss'
+import { Download } from 'lucide-react'
 
 // Aujourd'hui au format "2026-12-17" (le format suédois est le même que celui du back)
 function aujourdhui(): string {
@@ -52,14 +54,38 @@ const COLONNES: Colonne<BilanJour>[] = [
 export default function Pointages() {
     const [utilisateurId, setUtilisateurId] = useState("")
     const [date, setDate] = useState(aujourdhui)
+    const [exportEnCours, setExportEnCours] = useState(false)
+    const [erreurExport, setErreurExport] = useState<string | null>(null)
+
     const { donnees: utilisateurs } = useApi<Utilisateur[]>('/api/utilisateurs')
 
     const cheminBilan = utilisateurId && date ? `/api/pointages/bilan-semaine?utilisateurId=${utilisateurId}&date=${date}` : null
     const { donnees: bilan, erreur, recharger } = useApi<BilanSemaine>(cheminBilan)
 
+    async function exporter(format: "csv" | "xlsx") {
+        if(!bilan) return
+        setExportEnCours(true)
+        setErreurExport(null)
+        const chemin = `/api/pointages/bilan-semaine/export.${format}?utilisateurId=${utilisateurId}&date=${date}`
+        const nomFichier = `pointages-${utilisateurId}-${bilan.lundi}.${format}`
+        try {
+            await telechargerFichier(chemin, nomFichier)
+        } catch (e) {
+            setErreurExport(e instanceof Error ? e.message: "Erreur inattendue")
+        } finally {
+            setExportEnCours(false)
+        }
+    }
+
     return (
         <>
-            <PageHeader titre="Pointages" />
+            <PageHeader titre="Pointages" actions= {
+                <>
+                    <Button variante="secondaire" icone={Download} disabled={!bilan || exportEnCours} onClick={() => exporter("csv")}>CSV</Button>
+                    <Button variante="secondaire" icone={Download} disabled={!bilan || exportEnCours} onClick={() => exporter("xlsx")}>Excel</Button>
+                </>
+            } />
+            {erreurExport && <ErrorState message={erreurExport}/>}
             <div className={filtreStyles.filtres}>
                 <label className={filtreStyles.filtre}>
                     Salarié
