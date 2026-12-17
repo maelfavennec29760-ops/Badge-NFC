@@ -1,6 +1,6 @@
-import { useEffect, useState, type ChangeEvent } from 'react'
-import { appelApiFichier } from '../api/client'
+import { useState, type ChangeEvent } from 'react'
 import type { Utilisateur } from '../api/types'
+import { usePhoto } from '../api/usePhoto'
 import styles from '../styles/FicheUtilisateur.module.scss'
 import { envoyerPhoto } from '../api/utilisateurs'
 import { Camera } from 'lucide-react'
@@ -14,30 +14,10 @@ type Props = {
 
 export default function PhotoUtilisateur({ utilisateur, onModifie }: Props) {
     const { photoUrl, nom, prenom } = utilisateur
-    const [adresse, setAdresse] = useState<string | null>(null)
     const [version, setVersion] = useState(0)
+    const adresse = usePhoto(photoUrl, version)
     const [envoi, setEnvoi] = useState(false)
     const [erreur, setErreur] = useState<string | null>(null)
-
-    useEffect(() => {
-        if(!photoUrl) return
-        let annule = false
-        let adresseLocale: string | null = null
-        appelApiFichier(photoUrl)
-            .then((fichier) => {
-                if(annule) return
-                adresseLocale = URL.createObjectURL(fichier)
-                setAdresse(adresseLocale)
-            })
-            .catch (() => {
-                // Photo illisible : on garde simplement les initiales
-            })
-        return () => {
-            annule = true
-            // Libère la mémoire occupé par la photo
-            if(adresseLocale) URL.revokeObjectURL(adresseLocale)
-        }
-    }, [photoUrl, version])
 
     async function changerPhoto(evenement: ChangeEvent<HTMLInputElement>) {
         const champ = evenement.target

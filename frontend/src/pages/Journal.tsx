@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { MOTIFS_REFUS } from '../api/libelles'
 import type { PageResultat, Passage, Porte, Utilisateur } from '../api/types'
 import { useApi } from '../api/useApi'
-import PageHeader from '../components/PageHeader'
 import { ErrorState, LoadingState } from '../components/States'
+import { formaterDateHeure } from '../api/dates'
+import PageHeader from '../components/PageHeader'
 import Pagination from '../components/Pagination'
 import Button from '../components/Button'
 import StatusBadge from '../components/StatusBadge'
@@ -30,11 +31,6 @@ function construireChemin(filtres: Filtres, page: number): string {
     }
     params.append("page", String(page))
     return `/api/journal?${params}`
-}
-
-// "2026-12-16T09:19:10Z" -> "16/12/2026 10:19:10", à l'heure de l'ordinateur
-function formaterDateHeure(iso: string): string {
-    return new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "medium" })
 }
 
 const COLONNES: Colonne<Passage>[] = [

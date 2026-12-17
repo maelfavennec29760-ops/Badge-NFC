@@ -4,13 +4,14 @@ import type { BilanSemaine, Utilisateur, BilanJour, SessionTravail } from '../ap
 import { useApi } from '../api/useApi'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
 import { telechargerFichier } from '../api/telechargement'
+import { formaterHeure } from '../api/dates'
+import { Download } from 'lucide-react'
 import Table, { type Colonne } from '../components/Table'
 import StatusBadge from '../components/StatusBadge'
 import PageHeader from '../components/PageHeader'
 import Button from '../components/Button'
 import filtreStyles from '../styles/Journal.module.scss'
 import styles from '../styles/Pointages.module.scss'
-import { Download } from 'lucide-react'
 
 // Aujourd'hui au format "2026-12-17" (le format suédois est le même que celui du back)
 function aujourdhui(): string {
@@ -20,11 +21,6 @@ function aujourdhui(): string {
 // "2026-12-07" -> "lundi 07/12"
 function formaterJour(jour: string): string {
     return new Date(`${jour}T00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "2-digit", month: "2-digit" })
-}
-
-// "2026-12-07T08:12:00Z" -> "09:12"
-function formaterHeure(iso: string): string {
-    return new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
 }
 
 function LigneSession({ session }: { session: SessionTravail }) {
