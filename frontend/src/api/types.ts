@@ -123,3 +123,32 @@ export type Passage = {
     utilisateurId: number | null // null si le badge est inconnu
     utilisateurNom: string | null
 }
+
+export type StatutSession = "TERMINEE" | "EN_COURS" | "OUBLI"
+
+// Calqué sur SessionTravail.java les durées sont au format ISO : "PT7H30M"
+export type SessionTravail = {
+    jour: string
+    entree: string
+    sortie: string | null // null si la session est en cours ou en oubli
+    duree: string
+    statut: StatutSession
+}
+
+// Calqué sur BilanJour.java
+export type BilanJour = {
+    jour: string
+    sessions: SessionTravail[]
+    heures: string
+    ecart: string // Heures - 7h : peut être négatif, ex : "PT-1H-30M"
+    retard: string // "PT0S" s'il n'y a pas de retard
+    oubli: boolean // true si au moins une session du jour est en oubli
+}
+
+// Calqué sur BilanSemaine.java
+export type BilanSemaine = {
+    lundi: string
+    jours: BilanJour[] // Seulement les jours avec des pointages
+    heures: string
+    heuresSupplementaires: string // Au-delà de 35h sinon "PT0S"
+}

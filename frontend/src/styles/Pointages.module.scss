@@ -1,0 +1,24 @@
+@use 'variables' as *;
+
+.totaux {
+  display: flex;
+  gap: 16px;
+}
+
+.total {
+  min-width: 180px;
+  padding: 16px 20px;
+  background: $carte;
+  border: 1px solid $bordure;
+  border-radius: $rayon-carte;
+  font-size: 13px;
+  color: $texte-secondaire;
+
+  strong {
+    display: block;
+    margin-top: 4px;
+    font-family: $police-titre;
+    font-size: 24px;
+    color: $texte;
+  }
+}
