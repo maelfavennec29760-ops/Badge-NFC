@@ -8,6 +8,7 @@ public record PassageEvenement(
         Instant horodatage,
         String salarie,
         String porte,
+        String svgId,
         ResultatAcces resultat,
         String motif
 ) {

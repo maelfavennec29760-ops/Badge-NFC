@@ -56,6 +56,7 @@ public class PassageService {
                         ? decision.utilisateur().getPrenom() + " " + decision.utilisateur().getNom()
                         : "Badge inconnu",
                 porte.getNom(),
+                porte.getSvgId(),
                 decision.resultat(),
                 decision.motif() != null ? decision.motif().toString() : null
         ));
