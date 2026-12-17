@@ -6,3 +6,37 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.filtre {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: $texte-secondaire;
+
+  input,
+  select {
+    min-height: 44px;
+    max-width: 200px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: 14px;
+    color: $texte;
+    background: $carte;
+    border: 1px solid $bordure-champ;
+    border-radius: $rayon;
+
+    &:focus {
+      outline: none;
+      border-color: $primaire;
+      box-shadow: 0 0 0 3px rgba($primaire, 0.2);
+    }
+  }
+}

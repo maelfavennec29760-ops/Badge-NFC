@@ -1,11 +1,34 @@
+import { useState } from 'react'
 import { MOTIFS_REFUS } from '../api/libelles'
-import type { PageResultat, Passage } from '../api/types'
+import type { PageResultat, Passage, Porte, Utilisateur } from '../api/types'
 import { useApi } from '../api/useApi'
 import PageHeader from '../components/PageHeader'
 import { ErrorState, LoadingState } from '../components/States'
+import Button from '../components/Button'
 import StatusBadge from '../components/StatusBadge'
 import Table, { type Colonne } from '../components/Table'
 import styles from '../styles/Journal.module.scss'
+
+// Tout est en string, comme dans les champs HTML "" = pas de filtre
+type Filtres = {
+    debut: string
+    fin: string
+    porteId: string
+    utilisateurId: string
+    resultat: string
+}
+
+const FILTRES_VIDES: Filtres = { debut: "", fin: "", porteId: "", utilisateurId: "", resultat: "" }
+
+function construireChemin(filtres: Filtres): string {
+    const params = new URLSearchParams()
+    for(const [nom, valeur] of Object.entries(filtres)) {
+        if(valeur !== "") {
+            params.append(nom, String(valeur))
+        }
+    }
+    return `/api/journal?${params}`
+}
 
 // "2026-12-16T09:19:10Z" -> "16/12/2026 10:19:10", à l'heure de l'ordinateur
 function formaterDateHeure(iso: string): string {
@@ -26,10 +49,56 @@ const COLONNES: Colonne<Passage>[] = [
 ]
 
 export default function Journal() {
-    const { donnees, erreur, recharger } = useApi<PageResultat<Passage>>('/api/journal')
+    const [filtres, setFiltres] = useState<Filtres>(FILTRES_VIDES)
+    const { donnees, erreur, recharger } = useApi<PageResultat<Passage>>(construireChemin(filtres))
+    const { donnees: portes } = useApi<Porte[]>('/api/portes')
+    const { donnees: utilisateurs } = useApi<Utilisateur[]>('/api/utilisateurs')
+
+    function modifierFiltre(champ: keyof Filtres, valeur: string) {
+        setFiltres(filtresActuels => ({
+            ...filtresActuels,
+            [champ]: valeur,
+        }))
+    }
+
     return (
         <>
             <PageHeader titre="Journal des accès" sousTitre={donnees ? `${donnees.page.totalElements} passages` : undefined} />
+            <div className={styles.filtres}>
+                <label className={styles.filtre}>
+                    Du
+                    <input type="date" value={filtres.debut} max={filtres.fin} onChange={(e) => modifierFiltre("debut", e.target.value)} />
+                </label>
+                <label className={styles.filtre}>
+                    Au
+                    <input type="date" value={filtres.fin} min={filtres.debut} onChange={(e) => modifierFiltre("fin", e.target.value)}/>
+                </label>
+                <label className={styles.filtre}>
+                    Porte
+                    <select value={filtres.porteId} onChange={(e) => modifierFiltre("porteId", e.target.value)}>
+                        <option value="">Toutes</option>
+                        {portes?.map((p) => <option key={p.id} value={p.id}>{p.nom}</option>)}
+                    </select>
+                </label>
+                <label className={styles.filtre}>
+                    Salarié
+                    <select value={filtres.utilisateurId} className={filtres.utilisateurId} onChange={(e) => modifierFiltre("utilisateurId", e.target.value)}>
+                        <option value="">Tous</option>
+                        {utilisateurs?.map((u) => (
+                            <option key={u.id} value={u.id}>{u.nom} {u.prenom}</option>
+                        ))}
+                    </select>
+                </label>
+                <label className={styles.filtre}>
+                    Résultat
+                    <select value={filtres.resultat} onChange={(e) => modifierFiltre("resultat", e.target.value)}>
+                        <option value="">Tous</option>
+                        <option value="AUTORISE">Autorisé</option>
+                        <option value="REFUSE">Refusé</option>
+                    </select>
+                </label>
+                <Button variante="secondaire" onClick={() => setFiltres(FILTRES_VIDES)}>Réinitialiser</Button>
+            </div>
             {erreur && <ErrorState message={erreur} onReessayer={recharger} />}
             {!erreur && !donnees && <LoadingState />}
             {donnees && (
