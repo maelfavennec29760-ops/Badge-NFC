@@ -10,6 +10,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -17,9 +18,11 @@ public class PasserelleService {
     // Générateur aléatoire adapté aux secrets (imprévisible)
     private static final SecureRandom ALEATOIRE = new SecureRandom();
     private final PasserelleRepository repository;
+    private final FluxPasserelleService fluxPasserelleService;
 
-    public PasserelleService(PasserelleRepository repository) {
+    public PasserelleService(PasserelleRepository repository, FluxPasserelleService fluxPasserelleService) {
         this.repository = repository;
+        this.fluxPasserelleService = fluxPasserelleService;
     }
 
     // Crée une passerelle et renvoie sa clé en claire, pour la seule et unique fois
@@ -31,6 +34,14 @@ public class PasserelleService {
         String cle = genererCle();
         Passerelle passerelle = repository.save(new Passerelle(nom, hacher(cle)));
         return new PasserelleCreeeResponse(passerelle.getId(), passerelle.getNom(), cle);
+    }
+
+    // Les passerelles qui écoutent le serveur en ce moment
+    @Transactional(readOnly = true)
+    public List<PasserelleResponse> listerConnectees() {
+        return repository.findAllById(fluxPasserelleService.idsConnectees()).stream()
+                .map(p -> new PasserelleResponse(p.getId(), p.getNom()))
+                .toList();
     }
 
     // Retrouve la passerelle active qui correspond à une clé reçue

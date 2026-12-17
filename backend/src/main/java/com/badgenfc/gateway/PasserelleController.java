@@ -7,6 +7,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @Tag(name = "Passerelle", description = "Création des passerelles et de leur clé d'API")
 @RestController
 @RequestMapping("/api/passerelles")
@@ -25,5 +27,10 @@ public class PasserelleController {
     @ResponseStatus(HttpStatus.CREATED)
     public PasserelleCreeeResponse creer(@Valid @RequestBody PasserelleRequest requete) {
         return passerelleService.creer(requete.nom());
+    }
+
+    @GetMapping("/connectees")
+    public List<PasserelleResponse> connectees() {
+        return passerelleService.listerConnectees();
     }
 }
