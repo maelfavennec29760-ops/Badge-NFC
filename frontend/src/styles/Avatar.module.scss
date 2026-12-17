@@ -1,0 +1,16 @@
+@use 'variables' as *;
+
+.avatar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+  color: $primaire;
+  background: rgba($primaire, 0.1);
+  border-radius: 50%;
+  object-fit: cover;
+}
