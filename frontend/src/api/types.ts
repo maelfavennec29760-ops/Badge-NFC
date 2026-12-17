@@ -106,7 +106,7 @@ export type PageResultat<T> = {
         size: number
         number: number // Commence à 0
         totalElements: number
-        totalPage: number
+        totalPages: number
     }
 }
 

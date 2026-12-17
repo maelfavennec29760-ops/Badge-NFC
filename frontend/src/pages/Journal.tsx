@@ -4,6 +4,7 @@ import type { PageResultat, Passage, Porte, Utilisateur } from '../api/types'
 import { useApi } from '../api/useApi'
 import PageHeader from '../components/PageHeader'
 import { ErrorState, LoadingState } from '../components/States'
+import Pagination from '../components/Pagination'
 import Button from '../components/Button'
 import StatusBadge from '../components/StatusBadge'
 import Table, { type Colonne } from '../components/Table'
@@ -20,13 +21,14 @@ type Filtres = {
 
 const FILTRES_VIDES: Filtres = { debut: "", fin: "", porteId: "", utilisateurId: "", resultat: "" }
 
-function construireChemin(filtres: Filtres): string {
+function construireChemin(filtres: Filtres, page: number): string {
     const params = new URLSearchParams()
     for(const [nom, valeur] of Object.entries(filtres)) {
         if(valeur !== "") {
             params.append(nom, String(valeur))
         }
     }
+    params.append("page", String(page))
     return `/api/journal?${params}`
 }
 
@@ -50,7 +52,8 @@ const COLONNES: Colonne<Passage>[] = [
 
 export default function Journal() {
     const [filtres, setFiltres] = useState<Filtres>(FILTRES_VIDES)
-    const { donnees, erreur, recharger } = useApi<PageResultat<Passage>>(construireChemin(filtres))
+    const [page, setPage] = useState(0)
+    const { donnees, erreur, recharger } = useApi<PageResultat<Passage>>(construireChemin(filtres, page))
     const { donnees: portes } = useApi<Porte[]>('/api/portes')
     const { donnees: utilisateurs } = useApi<Utilisateur[]>('/api/utilisateurs')
 
@@ -59,6 +62,11 @@ export default function Journal() {
             ...filtresActuels,
             [champ]: valeur,
         }))
+    }
+
+    function reinitialiser() {
+        setFiltres(FILTRES_VIDES)
+        setPage(0)
     }
 
     return (
@@ -97,12 +105,15 @@ export default function Journal() {
                         <option value="REFUSE">Refusé</option>
                     </select>
                 </label>
-                <Button variante="secondaire" onClick={() => setFiltres(FILTRES_VIDES)}>Réinitialiser</Button>
+                <Button variante="secondaire" onClick={reinitialiser}>Réinitialiser</Button>
             </div>
             {erreur && <ErrorState message={erreur} onReessayer={recharger} />}
             {!erreur && !donnees && <LoadingState />}
             {donnees && (
-                <Table colonnes={COLONNES} lignes={donnees.content} cleLigne={(p) => p.id} messageVide="Aucun passage enregistré" />
+                <>
+                    <Table colonnes={COLONNES} lignes={donnees.content} cleLigne={(p) => p.id} messageVide="Aucun passage enregistré" />
+                    <Pagination page={page} totalPages={donnees.page.totalPages} onChanger={setPage}/>
+                </>
             )}
         </>
     )
