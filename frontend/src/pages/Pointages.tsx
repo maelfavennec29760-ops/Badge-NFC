@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { formaterDuree } from '../api/durees'
-import type { BilanSemaine, Utilisateur } from '../api/types'
+import type { BilanSemaine, Utilisateur, BilanJour, SessionTravail } from '../api/types'
 import { useApi } from '../api/useApi'
-import PageHeader from '../components/PageHeader'
 import { EmptyState, ErrorState, LoadingState } from '../components/States'
+import { enMinutes } from '../api/durees'
+import Table, { type Colonne } from '../components/Table'
+import StatusBadge from '../components/StatusBadge'
+import PageHeader from '../components/PageHeader'
 import filtreStyles from '../styles/Journal.module.scss'
 import styles from '../styles/Pointages.module.scss'
 
@@ -12,6 +15,40 @@ function aujourdhui(): string {
     return new Date().toLocaleDateString("sv-SE")
 }
 
+// "2026-12-07" -> "lundi 07/12"
+function formaterJour(jour: string): string {
+    return new Date(`${jour}T00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "2-digit", month: "2-digit" })
+}
+
+// "2026-12-07T08:12:00Z" -> "09:12"
+function formaterHeure(iso: string): string {
+    return new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
+}
+
+function LigneSession({ session }: { session: SessionTravail }) {
+    return (
+        <div className={styles.session}>
+            <span>
+                {formaterHeure(session.entree)} → {session.sortie ? formaterHeure(session.sortie) : "?"}
+            </span>
+            {session.statut === "OUBLI" && <StatusBadge statut="oubli"/>}
+            {session.statut === "EN_COURS" && <StatusBadge statut="en-cours"/>}
+        </div>
+    )
+}
+
+const COLONNES: Colonne<BilanJour>[] = [
+    {cle: "jour", titre: "Jour", rendu: (j) => formaterJour(j.jour)},
+    {cle: "sessions", titre: "Session", rendu: (j) => (
+        <div className={styles.sessions}>
+            {j.sessions.map((s) => <LigneSession key={s.entree} session={s}/>)}
+        </div>
+    )},
+    {cle: "heures", titre: "Heures", rendu: (j) => formaterDuree(j.heures)},
+    {cle: "ecart", titre: "Écart", rendu: (j) => formaterDuree(j.ecart)},
+    {cle: "Retard", titre: "Retard", rendu: (j) => enMinutes(j.retard) > 0 ? <span className={styles.alerte}>{formaterDuree(j.retard)}</span> : "-"}
+]
+ 
 export default function Pointages() {
     const [utilisateurId, setUtilisateurId] = useState("")
     const [date, setDate] = useState(aujourdhui)
@@ -42,16 +79,19 @@ export default function Pointages() {
             {erreur && <ErrorState message={erreur} onReessayer={recharger} />}
             {cheminBilan && !erreur && !bilan && <LoadingState />}
             {bilan && (
-                <div className={styles.totaux}>
-                    <div className={styles.total}>
-                        Heures de la semaine
-                        <strong>{formaterDuree(bilan.heures)}</strong>
+                <>
+                    <div className={styles.totaux}>
+                        <div className={styles.total}>
+                            Heures de la semaine
+                            <strong>{formaterDuree(bilan.heures)}</strong>
+                        </div>
+                        <div className={styles.total}>
+                            Heures supplémentaires
+                            <strong>{formaterDuree(bilan.heuresSupplementaires)}</strong>
+                        </div>
                     </div>
-                    <div className={styles.total}>
-                        Heures supplémentaires
-                        <strong>{formaterDuree(bilan.heuresSupplementaires)}</strong>
-                    </div>
-                </div>
+                    <Table lignes={bilan.jours} colonnes={COLONNES} cleLigne={(j) => j.jour} messageVide="Aucun pointage cette semaine" />
+                </>
             )}
         </>
     )

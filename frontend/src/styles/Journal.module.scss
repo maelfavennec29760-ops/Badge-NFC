@@ -32,6 +32,7 @@
     background: $carte;
     border: 1px solid $bordure-champ;
     border-radius: $rayon;
+    box-sizing: border-box;
 
     &:focus {
       outline: none;

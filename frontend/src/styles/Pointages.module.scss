@@ -22,3 +22,20 @@
     color: $texte;
   }
 }
+
+.sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.session {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.alerte {
+  font-weight: 600;
+  color: $hors-ligne; // Orange
+}
