@@ -7,13 +7,15 @@ import Avatar from '../components/Avatar'
 import PageHeader from '../components/PageHeader'
 import StatusBadge from '../components/StatusBadge'
 import styles from '../styles/TableauDeBord.module.scss'
+import { useLeds } from '../api/useLeds'
+import PlanUsine from '../components/PlanUsine'
 
 export default function TableauDeBord() {
     const passages = useApi<PageResultat<Passage>>('/api/journal?size=10')
     const presents = useApi<Present[]>('/api/pointages/presents')
     const { donnees: utilisateurs } = useApi<Utilisateur[]>('/api/utilisateurs')
-    const connecte = useFlux(passages.recharger, presents.recharger)
-
+    const { leds, allumer } = useLeds()
+    const connecte = useFlux(passages.recharger, presents.recharger, allumer)
     // Le journal et les présents ne donnent que l'id : on retrouve la photo dans la liste
     function photoDe(id: number | null): string | null {
         return utilisateurs?.find((u) => u.id === id)?.photoUrl ?? null
@@ -22,6 +24,10 @@ export default function TableauDeBord() {
     return (
         <>
             <PageHeader titre="Tableau de bord" actions={<StatusBadge statut={connecte ? "en-ligne" : "hors-ligne"} />} />
+            <section className={styles.carte}>
+                <h2>Plan de l'usine</h2>
+                <PlanUsine leds={leds}/>
+            </section>
             <div className={styles.grille}>
                 <section className={styles.carte}>
                     <h2>Présent sur le site ({presents.donnees?.length ?? 0})</h2>

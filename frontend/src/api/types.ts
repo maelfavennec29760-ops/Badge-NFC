@@ -159,3 +159,14 @@ export type Present = {
     salarie: string
     depuis: string
 }
+
+// Calqué sur PassageEvenement.java (reçu par le flux SSE)
+export type EvenementPassage = {
+    evenementUuid: string
+    horodatage: string
+    salarie: string
+    porte: string
+    svgId: string
+    resultat: ResultatAcces
+    motif: MotifRefus | null
+}

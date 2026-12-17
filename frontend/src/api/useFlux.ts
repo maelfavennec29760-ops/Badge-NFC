@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { appelApi, SessionExpireeError } from './client'
+import type { EvenementPassage } from './types'
 
 const DELAI_RECONNEXION = 3000 // 3 secondes
 
 // Ecoute le flux SSE. Renvoie true quand la connexion est établie
-export function useFlux(onPassage: () => void, onPointage: () => void): boolean {
+export function useFlux(onPassage: () => void, onPointage: () => void, onDetailPassage?: (evenement: EvenementPassage) => void): boolean {
     const [connecte, setConnecte] = useState(false)
     const navigate = useNavigate()
 
@@ -29,7 +30,10 @@ export function useFlux(onPassage: () => void, onPointage: () => void): boolean 
                     onPassage()
                     onPointage()
                 })
-                source.addEventListener("passage", onPassage)
+                source.addEventListener("passage", (message) => {
+                    onPassage()
+                    onDetailPassage?.(JSON.parse(message.data))
+                })
                 source.addEventListener("pointage", onPointage)
                 source.onerror = () => {
                     source?.close()
@@ -50,6 +54,6 @@ export function useFlux(onPassage: () => void, onPointage: () => void): boolean 
             window.clearTimeout(minuteur)
             source?.close()
         }
-    }, [navigate, onPassage, onPointage])
+    }, [navigate, onPassage, onPointage, onDetailPassage])
     return connecte
 }

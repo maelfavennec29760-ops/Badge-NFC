@@ -1,0 +1,52 @@
+@use 'variables' as *;
+
+.plan {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+}
+
+.zone {
+  fill: $fond-entete-tableau;
+  stroke: $texte-secondaire;
+  stroke-width: 3;
+}
+
+.nomZone,
+.numero {
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.nomZone {
+  font-size: 15px;
+  font-weight: 600;
+  fill: $texte-secondaire;
+}
+
+.numero {
+  font-size: 11px;
+  font-weight: 700;
+  fill: #FFFFFF;
+}
+
+// Le trou dans le mur
+.ouverture {
+  fill: $carte;
+}
+
+.led {
+  fill: $neutre;
+  transition: fill 0.2s;
+}
+
+.autorise {
+  fill: $autorise;
+  filter: drop-shadow(0 0 8px $autorise);
+}
+
+.refuse {
+  fill: $refuse;
+  filter: drop-shadow(0 0 8px $refuse);
+}
