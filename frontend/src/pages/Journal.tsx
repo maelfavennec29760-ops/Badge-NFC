@@ -62,6 +62,7 @@ export default function Journal() {
             ...filtresActuels,
             [champ]: valeur,
         }))
+        setPage(0)
     }
 
     function reinitialiser() {
