@@ -10,8 +10,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @Tag(name = "Passerelles (machines)", description = "Routes appelées par les passerelle, avec leur clé d'API")
 @RestController
@@ -19,10 +21,12 @@ import org.springframework.web.bind.annotation.*;
 public class GatewayController {
     private final PassageService passageService;
     private final PointageService pointageService;
+    private final FluxPasserelleService fluxPasserelleService;
 
-    public GatewayController(PassageService passageService, PointageService pointageService) {
+    public GatewayController(PassageService passageService, PointageService pointageService, FluxPasserelleService fluxPasserelleService) {
         this.passageService = passageService;
         this.pointageService = pointageService;
+        this.fluxPasserelleService = fluxPasserelleService;
     }
 
     @Operation(summary = "Vérfier la clé d'API", description = "Permet à une passerelle de vérifier que sa clé est acceptée par le serveur")
@@ -53,5 +57,13 @@ public class GatewayController {
     @PostMapping("/pointages")
     public PointageResponse pointage(@Valid @RequestBody PointageRequest requete, @AuthenticationPrincipal Passerelle passerelle) {
         return pointageService.pointer(requete, passerelle);
+    }
+
+    @Operation(summary = "S'abonner aux demandes du serveur", description = "Flux SSE : la passerelle reste connectée et reçoit les demandes d'encodage")
+    @ApiResponse(responseCode = "200", description = "Flux ouvert")
+    @ApiResponse(responseCode = "401", description = "Clé d'API absente ou invalide")
+    @GetMapping(value = "/flux", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter flux(@AuthenticationPrincipal Passerelle passerelle) {
+        return fluxPasserelleService.abonner(passerelle.getId());
     }
 }

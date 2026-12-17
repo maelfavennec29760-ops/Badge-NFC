@@ -60,7 +60,10 @@ public class SecurityConfig {
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // Notre filtre s'exécute avant que Spring ne déclare la requête "anonyme"
                 .addFilterBefore(new CleApiFilter(passerelleService), AnonymousAuthenticationFilter.class)
-                .authorizeHttpRequests(auth -> auth.anyRequest().hasRole("PASSERELLE"))
+                .authorizeHttpRequests(auth -> auth
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
+                        .anyRequest().hasRole("PASSERELLE")
+                )
                 // Sans clé valide : 401 (par défaut, Spring renverrait 403 ici)
                 .exceptionHandling(erreurs ->
                         erreurs.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
