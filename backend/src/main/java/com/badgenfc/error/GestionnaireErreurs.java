@@ -12,6 +12,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.ErrorResponse;
@@ -101,5 +102,11 @@ public class GestionnaireErreurs {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ProblemDetail parametreInvalide(MethodArgumentTypeMismatchException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Le paramètre < " + ex.getName() + " > est invalide");
+    }
+
+    // Client parti pendant un fux SSE (onglet fermé, page rechargé) : normal, et plus personne à qui répondre
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    public void clientDeconnecte(AsyncRequestNotUsableException ex) {
+        log.debug("Client déconnecté : {} ", ex.getMessage());
     }
 }
