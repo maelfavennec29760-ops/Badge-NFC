@@ -3,7 +3,6 @@ package com.badgenfc.timeclock;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.cglib.core.Local;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -14,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import java.nio.charset.StandardCharsets;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.util.List;
 
 @Tag(name = "Pointage", description = "Consultation des pointages et des bilans d'heures (administration)")
 @RestController
@@ -65,5 +65,13 @@ public class PointageController {
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename(nomFichier).build().toString())
                 .body(fichier);
+    }
+
+    @Operation(summary = "Salarié présent sur le site", description = "Salariés dont le dernier pointage est une entrée")
+    @ApiResponse(responseCode = "200", description = "Liste des présent (vide si personne n'est sur le site)")
+    @ApiResponse(responseCode = "401", description = "Token JWT absent ou invalide")
+    @GetMapping("/presents")
+    public List<PresentResponse> presents() {
+        return bilanPointageService.presents();
     }
 }

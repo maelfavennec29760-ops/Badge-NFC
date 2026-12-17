@@ -32,4 +32,13 @@ public class BilanPointageService {
                 .findByUtilisateurIdAndHorodatageBetweenOrderByHorodatageAsc(utilisateurId, debut, fin);
         return calculPointageService.bilanSemaine(jourQuelconque, pointages, Instant.now());
     }
+
+    // Les salariés présents sur le site en ce moment
+    @Transactional(readOnly = true)
+    public List<PresentResponse> presents() {
+        Instant limite = Instant.now().minus(regles.seuilOubli());
+        return pointageRepository.trouverDerniersPointages(SensPointage.ENTREE, limite).stream()
+                .map(p -> new PresentResponse(p.getUtilisateur().getId(), p.getUtilisateur().getNom() + " " + p.getUtilisateur().getPrenom(),  p.getHorodatage()))
+                .toList();
+    }
 }

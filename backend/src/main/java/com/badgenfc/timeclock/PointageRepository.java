@@ -2,6 +2,8 @@ package com.badgenfc.timeclock;
 
 import com.badgenfc.access.JournalAcces;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.List;
@@ -17,4 +19,20 @@ public interface PointageRepository extends JpaRepository<Pointage, Long> {
 
     // Pointage d'un salarié sur une période, du plus ancien au plus récent (pour les calculs)
     List<Pointage> findByUtilisateurIdAndHorodatageBetweenOrderByHorodatageAsc(Long UtilisateurId, Instant debut, Instant fin);
+
+    // Les entrées récentes qui n'ont été suivies d'aucun autre pointage du même salarié
+    // JOIN FETCH : charge le salarié dans la même requête
+    @Query("""
+        SELECT p FROM Pointage p
+        JOIN FETCH p.utilisateur
+        WHERE p.sens = :sens
+          AND p.horodatage > :limite
+          AND NOT EXISTS (
+              SELECT suivant.id FROM Pointage suivant
+              WHERE suivant.utilisateur = p.utilisateur
+                AND suivant.horodatage > p.horodatage
+          )
+        ORDER BY p.horodatage DESC
+        """)
+    List<Pointage> trouverDerniersPointages(@Param("sens") SensPointage sens, @Param("limite") Instant limite);
 }
