@@ -152,3 +152,10 @@ export type BilanSemaine = {
     heures: string
     heuresSupplementaires: string // Au-delà de 35h sinon "PT0S"
 }
+
+// Calqué sur PresentResponse.java
+export type Present = {
+    utilisateurId: number
+    salarie: string
+    depuis: string
+}
