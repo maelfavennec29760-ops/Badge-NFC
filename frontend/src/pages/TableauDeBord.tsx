@@ -15,7 +15,17 @@ export default function TableauDeBord() {
     const presents = useApi<Present[]>('/api/pointages/presents')
     const { donnees: utilisateurs } = useApi<Utilisateur[]>('/api/utilisateurs')
     const { leds, allumer } = useLeds()
-    const connecte = useFlux(passages.recharger, presents.recharger, allumer)
+    const connecte = useFlux({
+        connecte: () => {
+            passages.recharger()
+            presents.recharger()
+        },
+        passage: (evenement) => {
+            passages.recharger()
+            allumer(evenement)
+        },
+        pointage: presents.recharger
+    })
     // Le journal et les présents ne donnent que l'id : on retrouve la photo dans la liste
     function photoDe(id: number | null): string | null {
         return utilisateurs?.find((u) => u.id === id)?.photoUrl ?? null

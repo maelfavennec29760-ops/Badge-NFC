@@ -181,3 +181,11 @@ export type Passerelle = {
 export type EncodageResponse = {
     badgeUuid: string
 }
+
+// Calqué sur EncodageEvenement.java
+export type EvenementEncodage = {
+    badgeUuid: string
+    reussi: boolean
+    salarie: string
+    raison: string | null
+}

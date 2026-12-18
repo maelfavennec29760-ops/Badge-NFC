@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { CreditCard, RotateCw } from 'lucide-react'
+import { CircleCheck, CreditCard, RotateCw } from 'lucide-react'
 import { useApi } from '../api/useApi'
 import { demanderEncodage } from '../api/badges'
-import type { Passerelle, Utilisateur } from '../api/types'
+import type { EvenementEncodage, Passerelle, Utilisateur } from '../api/types'
 import PageHeader from '../components/PageHeader'
 import Button from '../components/Button'
 import { ErrorState, LoadingState } from '../components/States'
 import styles from '../styles/Encodage.module.scss'
+import { useFlux } from '../api/useFlux'
 
-// Les trois moments de la page
-type Etape = "choix" | "envoi" | "attente"
+// Les 4 moments de la page
+type Etape = "choix" | "envoi" | "attente" | "termine"
 
 export default function Encodage() {
     const [parametres] = useSearchParams()
@@ -21,7 +22,16 @@ export default function Encodage() {
     const [passerelleId, setPasserelleId] = useState("")
     const [badgeUuid, setBadgeUuid] = useState<string | null>(null)
     const [etape, setEtape] = useState<Etape>("choix")
+    const [resultat, setResultat] = useState<EvenementEncodage | null>(null)
     const [erreur, setErreur] = useState<string | null>(null)
+
+    useFlux({
+        encodage: (evenement) => {
+            if(evenement.badgeUuid !== badgeUuid) return
+            setResultat(evenement)
+            setEtape("termine")
+        }
+    })
 
     // On ne propose que les salariés sans badge actif
     const sansBadge = utilisateurs.donnees?.filter(u => u.statutBadge !== "ACTIF") ?? []
@@ -40,6 +50,15 @@ export default function Encodage() {
             setErreur(e instanceof Error ? e.message : "Erreur inattendue")
             setEtape("choix")
         }
+    }
+
+    function nouvelEncodage() {
+        setEtape("choix")
+        setResultat(null)
+        setBadgeUuid(null)
+        setErreur(null)
+        setUtilisateurId("")
+        utilisateurs.recharger()
     }
 
     if(utilisateurs.chargement || passerelles.chargement) return <LoadingState />
@@ -69,21 +88,38 @@ export default function Encodage() {
                 </label>
                 {passerelles.donnees?.length === 0 && (
                     <p className={styles.aide}>
-                        Aucune passerelle connectées.{" "}
+                        Aucune passerelle connectée.{" "}
                         <Button variante="secondaire" icone={RotateCw} onClick={passerelles.recharger}>Actualiser</Button>
                     </p>
                 )}
                 {erreur && <p className={styles.erreur} role="alert">{erreur}</p>}
-                {etape === "attente" ? (
-                    <p className={styles.attente} role="status">
-                        En attente de la carte sur {passerelleChoisie?.nom ?? "la passerelle"}...
-                        <span className={styles.uuid}>Demande {badgeUuid}</span>
-                    </p>
-                ) : (
-                    <Button icone={CreditCard} onClick={transferer} disabled={etape !== "choix" || !utilisateurId || !passerelleId }>
-                        {etape === "envoi" ? "Transfert..." : "Transférer vers la passerelle"}
-                    </Button>
-                )}
+                {etape === "termine" && resultat ? (
+                    <div className={styles.resultat}>
+                        {resultat.reussi ? (
+                            <p className={styles.reussi} role="status">
+                                <CircleCheck size={20} aria-hidden="true"/>
+                                Badge encodé pour {resultat.salarie}
+                            </p>
+                        ) : (
+                            <p className={styles.erreur} role="alert">
+                                Encodage échoué : {resultat.raison}
+                            </p>
+                        )}
+                        <Button icone={RotateCw} onClick={nouvelEncodage}>Nouvel encodage</Button>
+                    </div>
+                ) : etape === "attente" ? (
+                    <div className={styles.resultat}>
+                        <p className={styles.attente} role="status">
+                            En attente de la carte sur {passerelleChoisie?.nom ?? "la passerelle"}...
+                            <span className={styles.uuid}>Demande {badgeUuid}</span>
+                        </p>
+                        <Button variante="secondaire" onClick={nouvelEncodage}>Annuler</Button>
+                    </div>
+                    ) : (
+                        <Button icone={CreditCard} onClick={transferer} disabled={etape !== "choix" || !utilisateurId || !passerelleId}>
+                            {etape === "envoi" ? "Transfert..." : "Transférer vers la passerelle"}
+                        </Button>
+                    )}
             </section>
         </>
     )
