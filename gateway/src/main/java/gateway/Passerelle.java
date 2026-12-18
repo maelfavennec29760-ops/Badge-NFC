@@ -21,20 +21,22 @@ public class Passerelle implements CommandLineRunner {
     private final MenuDemarrage menu;
     private final ClientServeur client;
     private final Affichage affichage;
+    private final FluxServeur flux;
     private ModeFonctionnement mode;
 
-    public Passerelle(LecteurNfc lecteur, MenuDemarrage menu, ConfigPasserelle configPasserelle, ClientServeur client, Affichage affichage) {
+    public Passerelle(LecteurNfc lecteur, MenuDemarrage menu, ConfigPasserelle configPasserelle, ClientServeur client, Affichage affichage, FluxServeur flux) {
         this.lecteur = lecteur;
         this.menu = menu;
         this.configPasserelle = configPasserelle;
         this.client = client;
         this.affichage = affichage;
+        this.flux = flux;
     }
 
     @Override
     public void run(String... args) {
         List<String> manquants = configPasserelle.manquants();
-        if(!manquants.isEmpty()) {
+        if (!manquants.isEmpty()) {
             log.error("Configuration incomplète. À renseigner dans le .env : {}", manquants);
             return;
         }
@@ -43,6 +45,7 @@ public class Passerelle implements CommandLineRunner {
                 : menu.choisir();
         log.info("Serveur : {}", configPasserelle.urlServeur());
         log.info("Passerelle démarrée en mode {}", mode.description());
+        flux.demarrer();
         while (true) {
             if (!lecteur.connecter()) {
                 log.warn("Aucun lecteur NFC détecté. Nouvel essai dans 3 secondes...");
@@ -69,7 +72,7 @@ public class Passerelle implements CommandLineRunner {
                     String uid = lecteur.lireUid();
                     String contenu = lireContenuOuVide();
                     ReponseServeur reponse = envoyer(uid, contenu);
-                    if(reponse.autorise()) {
+                    if (reponse.autorise()) {
                         log.info("AUTORISÉ - {} {}", reponse.salarie(), reponse.sens() != null ? reponse.sens() : "");
                         affichage.autorise(mode.description(), reponse.salarie(), reponse.sens());
                         lecteur.signalerAutorise();
