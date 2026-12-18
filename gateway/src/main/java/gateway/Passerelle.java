@@ -107,6 +107,7 @@ public class Passerelle implements CommandLineRunner {
         log.info("Encodage pour {} : posez une carte...", demande.nomAffiche());
         if (!lecteur.attendreCarte(DELAI_ENCODAGE_MS)) {
             log.warn("Encodage abandonné : aucune carte posée en {} secondes", DELAI_ENCODAGE_MS / 1000);
+            transmettre(ResultatEncodage.echec(demande.badgeUuid(), "Aucune carte posée"));
             affichage.encodageEchoue("Aucune carte posée");
             return;
         }
@@ -119,16 +120,23 @@ public class Passerelle implements CommandLineRunner {
                     () -> affichage.progression("Vérification", fait.incrementAndGet(), total));
             if (relu.equals(demande.contenu())) {
                 String uid = lecteur.lireUid();
-                log.info("Badge encodé et vérifié pour {} (carte {})", demande.nomAffiche(), uid);
-                affichage.encodageReussi(demande.nomAffiche());
-                lecteur.signalerAutorise();
+                if(transmettre(ResultatEncodage.reussite(demande.badgeUuid(), uid))) {
+                    log.info("Badge encodé et vérifié pour {} (carte {})", demande.nomAffiche(), uid);
+                    affichage.encodageReussi(demande.nomAffiche());
+                    lecteur.signalerAutorise();
+                } else {
+                    affichage.encodageEchoue("Carte écrite mais non enregistrée : serveur injoignable");
+                    lecteur.signalerRefuse();
+                }
             } else {
                 log.error("Encodage pour {} : la relecture ne correspond pas", demande.nomAffiche());
+                transmettre(ResultatEncodage.echec(demande.badgeUuid(), "Vérification échouée"));
                 affichage.encodageEchoue("Vérification échouée");
                 lecteur.signalerRefuse();
             }
         } catch (CardException e) {
             log.warn("Écriture impossible (carte retirée trop tôt ?) : {}", e.getMessage());
+            transmettre(ResultatEncodage.echec(demande.badgeUuid(), "Carte retirée trop tôt"));
             affichage.encodageEchoue("Carte retirée trop tôt");
             lecteur.signalerRefuse();
         }
@@ -164,6 +172,17 @@ public class Passerelle implements CommandLineRunner {
         } catch (CardException e) {
             log.debug("Contenu illisible : {}", e.getMessage());
             return "";
+        }
+    }
+
+    // Envoie le résultat au serveur. Renvoie false s'il n'a pas pu l'enregistrer
+    private boolean transmettre(ResultatEncodage resultat) {
+        try {
+            client.envoyerResultat(resultat);
+            return true;
+        } catch (ServeurException e) {
+            log.warn("Résultat de l'encodage non transmis : {}", e.getMessage());
+            return false;
         }
     }
 }

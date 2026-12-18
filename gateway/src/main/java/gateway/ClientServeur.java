@@ -35,6 +35,27 @@ public class ClientServeur {
         return envoyer("/api/gateway/pointages", demande);
     }
 
+    public void envoyerResultat(ResultatEncodage resultat) throws ServeurException {
+        HttpRequest requete = HttpRequest.newBuilder(URI.create(config.urlServeur() + "/api/gateway/encodages"))
+                .timeout(DELAI)
+                .header("Content-Type", "application/json")
+                .header("X-API-Key", config.cleApi())
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(resultat)))
+                .build();
+        HttpResponse<String> reponse;
+        try {
+            reponse = http.send(requete, HttpResponse.BodyHandlers.ofString());
+        } catch (IOException e) {
+            throw new ServeurException("Serveur injoignable (" + e.getClass().getSimpleName() + ")", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ServeurException("Envoi interrompu", e);
+        }
+        if(reponse.statusCode() != 204) {
+            throw new ServeurException("Réponse inattendue du serveur : HTTP " + reponse.statusCode() + " " + reponse.body());
+        }
+    }
+
     // Méthodes internes
 
     private ReponseServeur envoyer(String chemin, Object demande) throws ServeurException {
