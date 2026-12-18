@@ -92,7 +92,7 @@ public class LecteurNfc {
         Card carte = lecteur.connect("*");
         couperBipViaCarte(carte);
         try {
-            ResponseAPDU reponse = carte.getBasicChannel().transmit(LIRE_UID);
+            ResponseAPDU reponse = transmettre(carte.getBasicChannel(), LIRE_UID);
             if (reponse.getSW() != 0x9000) {
                 throw new CardException("Réponse inattendue du lecteur : " + Integer.toHexString(reponse.getSW()));
             }
@@ -128,7 +128,7 @@ public class LecteurNfc {
         try {
             CardChannel canal = carte.getBasicChannel();
             authentifier(canal, bloc, CLE_PAR_DEFAUT);
-            ResponseAPDU reponse = canal.transmit(new CommandAPDU(0xFF, 0xB0, 0x00, bloc, 16));
+            ResponseAPDU reponse = transmettre(canal, new CommandAPDU(0xFF, 0xB0, 0x00, bloc, 16));
             verifier(reponse, "Lecture du bloc " + bloc);
             return reponse.getData();
         } finally {
@@ -149,7 +149,7 @@ public class LecteurNfc {
         try {
             CardChannel canal = carte.getBasicChannel();
             authentifier(canal, bloc, CLE_PAR_DEFAUT);
-            ResponseAPDU reponse = canal.transmit(new CommandAPDU(0xFF, 0xD6, 0x00, bloc, donnees));
+            ResponseAPDU reponse = transmettre(canal, new CommandAPDU(0xFF, 0xD6, 0x00, bloc, donnees));
             verifier(reponse, "Écriture du bloc " + bloc);
         } finally {
             carte.disconnect(false);
@@ -204,11 +204,11 @@ public class LecteurNfc {
     // Charge la clé dans le lecteur, puis s'authentifie sur le secteur du bloc avec la clé A
     private void authentifier(CardChannel canal, int bloc, byte[] cle) throws CardException {
         // 1 - Charger la clé dans la mémoire du lecteur, à l'emplacement 0
-        ResponseAPDU chargement = canal.transmit(new CommandAPDU(0xFF, 0x82, 0x00, 0x00, cle));
+        ResponseAPDU chargement = transmettre(canal, new CommandAPDU(0xFF, 0x82, 0x00, 0x00, cle));
         verifier(chargement, "Chargement de la clé");
         // 2 - S'authentifié : version 01, 00, n° du bloc, type de clé (0x60 = clé A) emplacement 0
         byte[] donnees = {0x01, 0x00, (byte) bloc, 0x60, 0x00};
-        ResponseAPDU authentification = canal.transmit(new CommandAPDU(0xFF, 0x86, 0x00, 0x00, donnees));
+        ResponseAPDU authentification = transmettre(canal, new CommandAPDU(0xFF, 0x86, 0x00, 0x00, donnees));
         verifier(authentification, "Authentification sur le bloc " + bloc);
     }
 
@@ -248,7 +248,7 @@ public class LecteurNfc {
             return;
         }
         try {
-            ResponseAPDU reponse = carte.getBasicChannel().transmit(new CommandAPDU(COUPER_BIP_AUTO));
+            ResponseAPDU reponse = transmettre(carte.getBasicChannel(), new CommandAPDU(COUPER_BIP_AUTO));
             if (reponse.getSW1() == 0x90) {
                 bipAutoCoupe = true;
                 log.info("Bip automatique coupé (via la carte)");
@@ -263,14 +263,24 @@ public class LecteurNfc {
         Card carte = lecteur.connect("*");
         try {
             byte[] donnees = {(byte) t1, (byte) t2, (byte) repetitions, (byte) buzzer};
-            ResponseAPDU reponse = carte.getBasicChannel()
-                    .transmit(new CommandAPDU(0xFF, 0x00, 0x40, etatLed, donnees));
+            ResponseAPDU reponse = transmettre(carte.getBasicChannel(),
+                    new CommandAPDU(0xFF, 0x00, 0x40, etatLed, donnees));
             // Particularité : le lecteur répond "90" suivis de l'état des LED, et non "9000"
             if (reponse.getSW1() != 0x90) {
                 throw new CardException("Pilotage LED/Buzzer : échec (code " + Integer.toHexString(reponse.getSW()) + ")");
             }
         } finally {
             carte.disconnect(false);
+        }
+    }
+
+    // Envoie une commande à la carte. Une carte d'un autre type (bancaire...) peut répondre de façon inattendue :
+    // on en fait une CardException, comme une carte retirée trop vite
+    private ResponseAPDU transmettre(CardChannel canal, CommandAPDU commande) throws CardException {
+        try {
+            return canal.transmit(commande);
+        } catch (IllegalArgumentException e) {
+            throw new CardException("Carte non prise en charge (" + e.getMessage() + ")", e);
         }
     }
 
