@@ -10,6 +10,7 @@ import javax.smartcardio.CardException;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 
 @Component
@@ -23,6 +24,8 @@ public class Passerelle implements CommandLineRunner {
     private final Affichage affichage;
     private final FluxServeur flux;
     private ModeFonctionnement mode;
+
+    private static final long DELAI_ENCODAGE_MS = 30_000;
 
     public Passerelle(LecteurNfc lecteur, MenuDemarrage menu, ConfigPasserelle configPasserelle, ClientServeur client, Affichage affichage, FluxServeur flux) {
         this.lecteur = lecteur;
@@ -67,6 +70,11 @@ public class Passerelle implements CommandLineRunner {
     // Lit les cartes une par une. S'arrête (par une exception) si le lecteur disparaît
     private void lireEnBoucle() throws CardException {
         while (true) {
+            DemandeEncodage demande = flux.prendreDemande();
+            if (demande != null) {
+                encoder(demande);
+                continue; // On repart pour un tour, en mode normal
+            }
             if (lecteur.attendreCarte(1000)) {
                 try {
                     String uid = lecteur.lireUid();
@@ -91,6 +99,40 @@ public class Passerelle implements CommandLineRunner {
                 lecteur.attendreRetrait(0);
             }
         }
+    }
+
+    // Mode encodage : attend une carte, écrit le badge, le relit pour vérifier
+    private void encoder(DemandeEncodage demande) throws CardException {
+        affichage.encodage(demande.nomAffiche(), demande.contenu());
+        log.info("Encodage pour {} : posez une carte...", demande.nomAffiche());
+        if (!lecteur.attendreCarte(DELAI_ENCODAGE_MS)) {
+            log.warn("Encodage abandonné : aucune carte posée en {} secondes", DELAI_ENCODAGE_MS / 1000);
+            affichage.encodageEchoue("Aucune carte posée");
+            return;
+        }
+        try {
+            int total = FormatBadge.BLOCS.length * 2; // Écriture + vérification
+            AtomicInteger fait = new AtomicInteger();
+            lecteur.ecrireContenuBadge(demande.contenu(),
+                    () -> affichage.progression("Écriture", fait.incrementAndGet(), total));
+            String relu = lecteur.lireContenuBadge(
+                    () -> affichage.progression("Vérification", fait.incrementAndGet(), total));
+            if (relu.equals(demande.contenu())) {
+                String uid = lecteur.lireUid();
+                log.info("Badge encodé et vérifié pour {} (carte {})", demande.nomAffiche(), uid);
+                affichage.encodageReussi(demande.nomAffiche());
+                lecteur.signalerAutorise();
+            } else {
+                log.error("Encodage pour {} : la relecture ne correspond pas", demande.nomAffiche());
+                affichage.encodageEchoue("Vérification échouée");
+                lecteur.signalerRefuse();
+            }
+        } catch (CardException e) {
+            log.warn("Écriture impossible (carte retirée trop tôt ?) : {}", e.getMessage());
+            affichage.encodageEchoue("Carte retirée trop tôt");
+            lecteur.signalerRefuse();
+        }
+        lecteur.attendreRetrait(0);
     }
 
     // Construit la demande selon le mode, et l'envoie au serveur

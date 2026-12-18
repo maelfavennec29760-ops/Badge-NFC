@@ -7,15 +7,19 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
 @Component
-public class AffichageConsole implements Affichage{
+public class AffichageConsole implements Affichage {
     // Code ANSI : des séquences spéciales que le terminal interprète comme des couleurs
     private static final String RAZ = "\u001B[0m";
     private static final String GRAS = "\u001B[1m";
     private static final String VERT = "\u001B[32m";
     private static final String ROUGE = "\u001B[31m";
     private static final String JAUNE = "\u001B[33m";
+    private static final String BLEU = "\u001B[34m";
 
     private static final int LARGEUR = 46;
+    // Barre de progression de l'encodage : sa largeur, et la pause après chaque étape
+    private static final int LARGEUR_BARRE = 20;
+    private static final int PAUSE_ETAPE_MS = 150;
     private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     @Override
@@ -41,6 +45,44 @@ public class AffichageConsole implements Affichage{
         System.out.println("  En attente de badge...");
     }
 
+    @Override
+    public void encodage(String salarie, String contenu) {
+        bandeau(BLEU, "ENCODAGE D'UN BADGE");
+        System.out.print("  Pour    : " + GRAS);
+        ecrireLettreParLettre(salarie, 60);
+        System.out.print("  Données : ");
+        ecrireLettreParLettre(contenu, 25);
+        System.out.println("  Posez une carte vierge sur le lecteur (30 s) ...");
+    }
+
+    @Override
+    public void encodageReussi(String salarie) {
+        bandeau(VERT, "BADGE ENCODÉ", salarie, "Vous pouvez retirer la carte");
+    }
+
+    @Override
+    public void encodageEchoue(String raison) {
+        bandeau(ROUGE, "ENCODAGE ÉCHOUÉ", raison);
+    }
+
+    @Override
+    public void progression(String etape, int fait, int total) {
+        int pleins = fait * LARGEUR_BARRE / total;
+        int pourcent = fait * 100 / total;
+        String barre = "█".repeat(pleins) + "░".repeat(LARGEUR_BARRE - pleins);
+        // \r revient au début de la ligne : la barre se redessine au même endroit
+        System.out.printf("\r  %-13s [%s] %3d %%   Ne retirez pas la carte", etape, barre, pourcent);
+        System.out.flush();
+        if (fait == total) {
+            System.out.println(); // Terminé : on passe à la ligne suivante
+        }
+        try {
+            Thread.sleep(PAUSE_ETAPE_MS); // Le temps de voir la barre avancer
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     // Le cadre coloré avec le titre centré, puis les détails et l'heure en dessous
     private void bandeau(String couleur, String titre, String... lignes) {
         String bord = "#".repeat(LARGEUR);
@@ -64,7 +106,7 @@ public class AffichageConsole implements Affichage{
 
     // Les codes du serveur en phrases lisibles devant la porte
     private String traduire(String motif) {
-        if(motif == null) {
+        if (motif == null) {
             return "Motif inconnu";
         }
         return switch (motif) {
@@ -77,5 +119,20 @@ public class AffichageConsole implements Affichage{
             case "FERMETURE_DIMANCHE" -> "Fermé le dimanche";
             default -> motif;
         };
+    }
+
+    // Ecrit un texte lettre par lettre, comme s'il écrivait en direct
+    private void ecrireLettreParLettre(String texte, int pauseMs) {
+        for (char c : texte.toCharArray()) {
+            System.out.print(c);
+            System.out.flush();
+            try {
+                Thread.sleep(pauseMs);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        System.out.println(RAZ);
     }
 }

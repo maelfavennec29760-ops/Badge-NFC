@@ -168,21 +168,35 @@ public class LecteurNfc {
         piloterLedBuzzer(LED_ROUGE_CLIGNOTE, 0x02, 0x02, 0x02, 0x01);
     }
 
-    // Lit le contenu du badge ("uuid.signature") réparti sur les blocs de FormatBadge
-    public String lireContenuBadge() throws CardException {
+    // Lit le contenu du badge ("uuid.signature") réparti sur les blocs de FormatBadge,
+    // et prévient après chaque bloc lu (pour la barre de progression)
+    public String lireContenuBadge(Runnable apresChaqueBloc) throws CardException {
         byte[] donnees = new byte[FormatBadge.TAILLE_MAX];
         for (int i = 0; i < FormatBadge.BLOCS.length; i++) {
             System.arraycopy(lireBloc(FormatBadge.BLOCS[i]), 0, donnees, i * 16, 16);
+            apresChaqueBloc.run();
         }
         return FormatBadge.decoder(donnees);
     }
 
-    // Ecrit le contenu du badge sur les blocs de FormatBadge
-    public void ecrireContenuBadge(String contenu) throws CardException {
+    // Version sans suivi, pour les passages et OutilEcritureBadge
+    public String lireContenuBadge() throws CardException {
+        return lireContenuBadge(() -> {});
+    }
+
+    // Ecrit le contenu du badge sur les blocs de FormatBadge,
+    // et prévient après chaque bloc écrit (pour la barre de progression)
+    public void ecrireContenuBadge(String contenu, Runnable apresChaqueBloc) throws CardException {
         byte[] donnees = FormatBadge.encoder(contenu);
         for (int i = 0; i < FormatBadge.BLOCS.length; i++) {
             ecrireBloc(FormatBadge.BLOCS[i], Arrays.copyOfRange(donnees, i * 16, i * 16 + 16));
+            apresChaqueBloc.run();
         }
+    }
+
+    // Version sans suivi, pour OutilEcritureBadge
+    public void ecrireContenuBadge(String contenu) throws CardException {
+        ecrireContenuBadge(contenu, () -> {});
     }
 
     //****** Méthode interne ******//

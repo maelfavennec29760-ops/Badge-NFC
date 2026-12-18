@@ -87,6 +87,7 @@ public class FluxServeur {
                 log.info("Demande d'encodage reçue pour {} (badge {})", recue.nomAffiche(), recue.badgeUuid());
             }
         }
+        throw new IOException("Fin du flux");
     }
 
 }
