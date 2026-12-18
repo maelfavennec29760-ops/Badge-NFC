@@ -5,6 +5,7 @@ import com.badgenfc.error.RessourceIntrouvableException;
 import com.badgenfc.gateway.FluxPasserelleService;
 import com.badgenfc.user.Utilisateur;
 import com.badgenfc.user.UtilisateurRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,12 +28,14 @@ public class EncodageService {
     private final BadgeRepository badgeRepository;
     private final SignatureBadge signature;
     private final FluxPasserelleService fluxPasserelleService;
+    private final ApplicationEventPublisher publisher;
 
-    public EncodageService(UtilisateurRepository utilisateurRepository, BadgeRepository badgeRepository, SignatureBadge signature, FluxPasserelleService fluxPasserelleService ) {
+    public EncodageService(UtilisateurRepository utilisateurRepository, BadgeRepository badgeRepository, SignatureBadge signature, FluxPasserelleService fluxPasserelleService, ApplicationEventPublisher publisher ) {
         this.utilisateurRepository = utilisateurRepository;
         this.badgeRepository = badgeRepository;
         this.signature = signature;
         this.fluxPasserelleService = fluxPasserelleService;
+        this.publisher = publisher;
     }
 
     @Transactional(readOnly = true)
@@ -51,5 +54,29 @@ public class EncodageService {
         }
         enAttente.put(requete.passerelleId(), new DemandeEnAttente(badgeUuid, requete.utilisateurId()));
         return badgeUuid;
+    }
+
+    @Transactional
+    public void terminer(Long passerelleId, EncodageResultatRequest resultat) {
+        DemandeEnAttente demande = enAttente.get(passerelleId);
+        if(demande == null || !demande.badgeUuid().equals(resultat.badgeUuid())) {
+            throw new RessourceIntrouvableException("Aucune demande d'encodage en attente pour ce badge");
+        }
+        enAttente.remove(passerelleId, demande);
+        Utilisateur utilisateur = utilisateurRepository.findById(demande.utilisateurId())
+                .orElseThrow(() -> new RessourceIntrouvableException("Utilisateur" + demande.utilisateurId() + " introuvable"));
+        String salarie = utilisateur.getPrenom() + " " + utilisateur.getNom();
+        if(resultat.reussi()) {
+            if(badgeRepository.existsByUidCarteAndStatut(resultat.uidCarte(), StatutBadge.ACTIF)) {
+                throw new ConflitException("Cette carte est déjà le badge actif d'un autre salarié");
+            }
+            badgeRepository.save(new Badge(resultat.badgeUuid(), resultat.uidCarte(), utilisateur));
+        }
+        publisher.publishEvent(new EncodageEvenement(
+                demande.badgeUuid(),
+                resultat.reussi(),
+                salarie,
+                resultat.raison()
+        ));
     }
 }

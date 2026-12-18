@@ -18,4 +18,6 @@ public interface BadgeRepository extends JpaRepository<Badge, Long> {
 
     // L'utilisateur a-t-il déjà un badge dans ce statut ?
     boolean existsByUtilisateurIdAndStatut(Long utilisateurId, StatutBadge statut);
+
+    boolean existsByUidCarteAndStatut(String uidCarte, StatutBadge statut);
 }

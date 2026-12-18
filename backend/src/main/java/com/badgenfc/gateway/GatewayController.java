@@ -3,6 +3,8 @@ package com.badgenfc.gateway;
 import com.badgenfc.access.PassageRequest;
 import com.badgenfc.access.PassageResponse;
 import com.badgenfc.access.PassageService;
+import com.badgenfc.badge.EncodageResultatRequest;
+import com.badgenfc.badge.EncodageService;
 import com.badgenfc.timeclock.PointageRequest;
 import com.badgenfc.timeclock.PointageResponse;
 import com.badgenfc.timeclock.PointageService;
@@ -10,6 +12,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -22,11 +25,13 @@ public class GatewayController {
     private final PassageService passageService;
     private final PointageService pointageService;
     private final FluxPasserelleService fluxPasserelleService;
+    private final EncodageService encodageService;
 
-    public GatewayController(PassageService passageService, PointageService pointageService, FluxPasserelleService fluxPasserelleService) {
+    public GatewayController(PassageService passageService, PointageService pointageService, FluxPasserelleService fluxPasserelleService, EncodageService encodageService) {
         this.passageService = passageService;
         this.pointageService = pointageService;
         this.fluxPasserelleService = fluxPasserelleService;
+        this.encodageService = encodageService;
     }
 
     @Operation(summary = "Vérfier la clé d'API", description = "Permet à une passerelle de vérifier que sa clé est acceptée par le serveur")
@@ -65,5 +70,17 @@ public class GatewayController {
     @GetMapping(value = "/flux", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter flux(@AuthenticationPrincipal Passerelle passerelle) {
         return fluxPasserelleService.abonner(passerelle.getId());
+    }
+
+    @Operation(summary = "Envoyer le résultat d'un encodage", description = "Réussite avec l'UID de la carte, ou échec avec la raison. En cas de réussite, le badge est créé")
+    @ApiResponse(responseCode = "204", description = "Résultat enregistré")
+    @ApiResponse(responseCode = "400", description = "Requête mal formé, ou UID manquant pour une réussite")
+    @ApiResponse(responseCode = "401", description = "Clé d'API absente ou invalide")
+    @ApiResponse(responseCode = "404", description = "Aucune demande en attente pour ce badge")
+    @ApiResponse(responseCode = "409", description = "Carte déjà active pour un autre salarié")
+    @PostMapping("/encodages")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resultatEncodage(@Valid @RequestBody EncodageResultatRequest resultat, @AuthenticationPrincipal Passerelle passerelle) {
+        encodageService.terminer(passerelle.getId(), resultat);
     }
 }

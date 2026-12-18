@@ -1,6 +1,7 @@
 package com.badgenfc.service;
 
 import com.badgenfc.access.PassageEvenement;
+import com.badgenfc.badge.EncodageEvenement;
 import com.badgenfc.timeclock.PointageEvenement;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -45,6 +46,11 @@ public class FluxService {
     @TransactionalEventListener
     public void surPointage(PointageEvenement evenement) {
         diffuser("pointage", evenement);
+    }
+
+    @TransactionalEventListener
+    public void surEncodage(EncodageEvenement evenement) {
+        diffuser("encodage", evenement);
     }
 
     private void envoyer(SseEmitter emitter, SseEmitter.SseEventBuilder evenement) {
