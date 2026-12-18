@@ -170,3 +170,14 @@ export type EvenementPassage = {
     resultat: ResultatAcces
     motif: MotifRefus | null
 }
+
+// Calqué sur PasserelleResponse.java
+export type Passerelle = {
+    id: number
+    nom: string
+}
+
+// Calqué sur EncodageResponse.java
+export type EncodageResponse = {
+    badgeUuid: string
+}
