@@ -88,7 +88,7 @@ public class FluxServeur {
                 DemandeEncodage recue = json.readValue(texte, DemandeEncodage.class);
                 demande.set(recue);
                 log.info("Demande d'encodage reçue pour {} (badge {})", recue.nomAffiche(), recue.badgeUuid());
-            } else if (ligne.startsWith("data") && "droits".equals(type)) {
+            } else if (ligne.startsWith("data:") && "droits".equals(type)) {
                 log.info("Droits modifiés sur le serveur");
                 synchronisationDroits.synchroniser();
             }
