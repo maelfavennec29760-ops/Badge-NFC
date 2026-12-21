@@ -100,7 +100,7 @@ public class GatewayController {
     @ApiResponse(responseCode = "400", description = "Requête mal formé")
     @ApiResponse(responseCode = "401", description = "Clé d'API absente ou invalide")
     @ApiResponse(responseCode = "404", description = "Numéro de porte inconnu")
-    @PostMapping("/passage/hors-lignes")
+    @PostMapping("/passages/hors-ligne")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void passageHorsLigne(@Valid @RequestBody PassageHorsLigneRequest requete, @AuthenticationPrincipal Passerelle passerelle) {
         passageService.enregistrerHorsLigne(requete, passerelle);
