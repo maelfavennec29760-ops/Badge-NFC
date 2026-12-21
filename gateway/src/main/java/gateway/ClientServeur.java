@@ -51,7 +51,7 @@ public class ClientServeur {
             Thread.currentThread().interrupt();
             throw new ServeurException("Envoi interrompu", e);
         }
-        if(reponse.statusCode() != 204) {
+        if (reponse.statusCode() != 204) {
             throw new ServeurException("Réponse inattendue du serveur : HTTP " + reponse.statusCode() + " " + reponse.body());
         }
     }
@@ -71,7 +71,7 @@ public class ClientServeur {
             Thread.currentThread().interrupt();
             throw new ServeurException("Récupération interrompu", e);
         }
-        if(reponse.statusCode() != 200) {
+        if (reponse.statusCode() != 200) {
             throw new ServeurException("Réponse inattendue du serveur : HTTP " + reponse.statusCode());
         }
         return json.readValue(reponse.body(), ExportDroitsResponse.class);
@@ -90,10 +90,13 @@ public class ClientServeur {
         try {
             reponse = http.send(requete, HttpResponse.BodyHandlers.ofString());
         } catch (IOException e) {
-            throw new ServeurException("Serveur injoignable (" + e.getClass().getSimpleName() + ")", e);
+            throw new ServeurInjoignableException("Serveur injoignable (" + e.getClass().getSimpleName() + ")", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new ServeurException("Envoi interrompu", e);
+        }
+        if (reponse.statusCode() >= 500) {
+            throw new ServeurInjoignableException("Serveur en panne : HTTP " + reponse.statusCode());
         }
         if (reponse.statusCode() != 200) {
             throw new ServeurException("Réponse inattendue du serveur : HTTP " + reponse.statusCode());

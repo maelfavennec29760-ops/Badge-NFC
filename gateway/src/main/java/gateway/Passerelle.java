@@ -23,17 +23,19 @@ public class Passerelle implements CommandLineRunner {
     private final ClientServeur client;
     private final Affichage affichage;
     private final FluxServeur flux;
+    private final DecisionLocale decisionLocale;
     private ModeFonctionnement mode;
 
     private static final long DELAI_ENCODAGE_MS = 30_000;
 
-    public Passerelle(LecteurNfc lecteur, MenuDemarrage menu, ConfigPasserelle configPasserelle, ClientServeur client, Affichage affichage, FluxServeur flux) {
+    public Passerelle(LecteurNfc lecteur, MenuDemarrage menu, ConfigPasserelle configPasserelle, ClientServeur client, Affichage affichage, FluxServeur flux, DecisionLocale decisionLocale) {
         this.lecteur = lecteur;
         this.menu = menu;
         this.configPasserelle = configPasserelle;
         this.client = client;
         this.affichage = affichage;
         this.flux = flux;
+        this.decisionLocale = decisionLocale;
     }
 
     @Override
@@ -120,7 +122,7 @@ public class Passerelle implements CommandLineRunner {
                     () -> affichage.progression("Vérification", fait.incrementAndGet(), total));
             if (relu.equals(demande.contenu())) {
                 String uid = lecteur.lireUid();
-                if(transmettre(ResultatEncodage.reussite(demande.badgeUuid(), uid))) {
+                if (transmettre(ResultatEncodage.reussite(demande.badgeUuid(), uid))) {
                     log.info("Badge encodé et vérifié pour {} (carte {})", demande.nomAffiche(), uid);
                     affichage.encodageReussi(demande.nomAffiche());
                     lecteur.signalerAutorise();
@@ -148,7 +150,7 @@ public class Passerelle implements CommandLineRunner {
         UUID evenementUuid = UUID.randomUUID();
         Instant maintenant = Instant.now();
         return switch (mode.mode()) {
-            case PORTE -> client.envoyerPassage(
+            case PORTE -> passerLaPorte(
                     new DemandePassage(evenementUuid, maintenant, uid, contenu, mode.numeroPorte()));
             case POINTEUSE -> client.envoyerPointage(
                     new DemandePointage(evenementUuid, maintenant, uid, contenu));
@@ -183,6 +185,16 @@ public class Passerelle implements CommandLineRunner {
         } catch (ServeurException e) {
             log.warn("Résultat de l'encodage non transmis : {}", e.getMessage());
             return false;
+        }
+    }
+
+    // Demande au serveur. S'il est en panne, la passerelle décide seule avec sa copie locale
+    private ReponseServeur passerLaPorte(DemandePassage demande) throws ServeurException {
+        try {
+            return client.envoyerPassage(demande);
+        } catch (ServeurInjoignableException e) {
+            log.info("{} : décision locale", e.getMessage());
+            return decisionLocale.decider(demande.contenuBadge(), demande.uidCarte(), demande.numeroPorte());
         }
     }
 }

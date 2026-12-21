@@ -5,6 +5,8 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 @Repository
 public class DroitsLocaux {
@@ -28,5 +30,23 @@ public class DroitsLocaux {
                         badge.badgeUuid().toString(), numeroPorte);
             }
         }
+    }
+
+    // Retrouve les droits d'un badge dans la copie locale
+    @Transactional
+    public Optional<DroitBadge> trouver(UUID badgeUuid) {
+        List<Integer> portes = jdbc.queryForList(
+                "SELECT numero_porte FROM droit_porte WHERE badge_uuid = ?",
+                Integer.class, badgeUuid.toString());
+        return jdbc.query("SELECT * FROM droit_badge WHERE badge_uuid = ?",
+                (ligne, numero) -> new DroitBadge(
+                        badgeUuid,
+                        ligne.getString("uid_carte"),
+                        ligne.getBoolean("bloque"),
+                        ligne.getString("salarie"),
+                        ligne.getBoolean("actif"),
+                        ligne.getBoolean("acces_dimanche"),
+                        portes),
+                badgeUuid.toString()).stream().findFirst();
     }
 }
