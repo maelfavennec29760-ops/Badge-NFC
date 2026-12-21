@@ -77,28 +77,12 @@ public class ClientServeur {
         return json.readValue(reponse.body(), ExportDroitsResponse.class);
     }
 
-    public void envoyerHorsLigne(PassageHorsLigne passage) throws ServeurException {
-        HttpRequest requete = HttpRequest.newBuilder(URI.create(config.urlServeur() + "/api/gateway/passages/hors-ligne"))
-                .timeout(DELAI)
-                .header("Content-Type", "application/json")
-                .header("X-API-Key", config.cleApi())
-                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(passage)))
-                .build();
-        HttpResponse<String> reponse;
-        try {
-            reponse = http.send(requete, HttpResponse.BodyHandlers.ofString());
-        } catch (IOException e) {
-            throw new ServeurInjoignableException("Serveur injoignable (" + e.getClass().getSimpleName() + ")", e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new ServeurException("Envoi interrompu", e);
-        }
-        if (reponse.statusCode() >= 500) {
-            throw new ServeurInjoignableException("Serveur en panne : HTTP " + reponse.statusCode());
-        }
-        if (reponse.statusCode() != 204) {
-            throw new ServeurException("Réponse inattendue du serveur : HTTP " + reponse.statusCode());
-        }
+    public void envoyerPassageHorsLigne(PassageHorsLigne passage) throws ServeurException {
+        deposer("/api/gateway/passages/hors-ligne", passage);
+    }
+
+    public void envoyerPointageHorsLigne(PointageHorsLigne pointage) throws ServeurException {
+        deposer("/api/gateway/pointages/hors-ligne", pointage);
     }
 
     // Méthodes internes
@@ -126,6 +110,31 @@ public class ClientServeur {
             throw new ServeurException("Réponse inattendue du serveur : HTTP " + reponse.statusCode());
         }
         return json.readValue(reponse.body(), ReponseServeur.class);
+    }
+
+    // Envoie un passage ou un pointage hors ligne. Aucune exception = le serveur l'a bien reçu
+    private void deposer(String chemin, Object contenu) throws ServeurException {
+        HttpRequest requete = HttpRequest.newBuilder(URI.create(config.urlServeur() + chemin))
+                .timeout(DELAI)
+                .header("Content-Type", "application/json")
+                .header("X-API-Key", config.cleApi())
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(contenu)))
+                .build();
+        HttpResponse<String> reponse;
+        try {
+            reponse = http.send(requete, HttpResponse.BodyHandlers.ofString());
+        } catch (IOException e) {
+            throw new ServeurInjoignableException("Serveur injoignable (" + e.getClass().getSimpleName() + ")", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ServeurException("Envoi interrompu", e);
+        }
+        if (reponse.statusCode() >= 500) {
+            throw new ServeurInjoignableException("Serveur en panne : HTTP " + reponse.statusCode());
+        }
+        if (reponse.statusCode() != 204) {
+            throw new ServeurException("Réponse inattendue du serveur : HTTP " + reponse.statusCode());
+        }
     }
 
 }

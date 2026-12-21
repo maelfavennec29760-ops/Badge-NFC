@@ -159,7 +159,7 @@ public class Passerelle implements CommandLineRunner {
         return switch (mode.mode()) {
             case PORTE -> passerLaPorte(
                     new DemandePassage(evenementUuid, maintenant, uid, contenu, mode.numeroPorte()));
-            case POINTEUSE -> client.envoyerPointage(
+            case POINTEUSE -> pointer(
                     new DemandePointage(evenementUuid, maintenant, uid, contenu));
         };
     }
@@ -210,6 +210,23 @@ public class Passerelle implements CommandLineRunner {
         }
     }
 
+    // Demande au serveur. S'il est en panne, le pointage est gardé et le sens sera calculé plus tard
+    private ReponseServeur pointer(DemandePointage demande) throws ServeurException {
+        try {
+            ReponseServeur reponse = client.envoyerPointage(demande);
+            etat.changer(true);
+            return reponse;
+        } catch (ServeurInjoignableException e) {
+            log.info("{} : pointage hors ligne", e.getMessage());
+            etat.changer(false);
+            ReponseServeur reponse = decisionLocale.decider(demande.contenuBadge(), demande.uidCarte(), null);
+            if (reponse.autorise()) {
+                garderPointage(demande);
+            }
+            return reponse;
+        }
+    }
+
     // Range le passage hors ligne, pour l'envoyer au retour du serveur
     private void garderTrace(DemandePassage demande, ReponseServeur reponse) {
         String badgeUuid = signature.verifier(demande.contenuBadge()).orElse(null);
@@ -225,6 +242,16 @@ public class Passerelle implements CommandLineRunner {
             ));
         } catch (DataAccessException e) {
             log.error("Passage hors ligne non enregistré : {}", e.getMessage());
+        }
+    }
+
+    // Range le pointage. S'il ne peut pas être gardé, on refuse plutôt que de le perdre en silence
+    private void garderPointage(DemandePointage demande) throws ServeurException {
+        UUID badgeUuid = UUID.fromString(signature.verifier(demande.contenuBadge()).orElseThrow());
+        try {
+            fileAttente.ajouterPointage(new PointageHorsLigne(demande.evenementUuid(), demande.horodatage(), badgeUuid));
+        } catch (DataAccessException e) {
+            throw new ServeurException("Pointage hors ligne non enregistré", e);
         }
     }
 }

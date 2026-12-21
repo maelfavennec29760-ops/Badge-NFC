@@ -17,7 +17,7 @@ public class DecisionLocale {
         this.droitsLocaux = droitsLocaux;
     }
 
-    public ReponseServeur decider(String contenuBadge, String uidCarte, int numeroPorte) {
+    public ReponseServeur decider(String contenuBadge, String uidCarte, Integer numeroPorte) {
         Optional<String> identifiant = signature.verifier(contenuBadge);
         if (identifiant.isEmpty()) {
             return refus("SIGNATURE_INVALIDE", null);
@@ -45,6 +45,10 @@ public class DecisionLocale {
         // 5 - Salarié actif ? sinon "UTILISATEUR_INACTIF"
         if(!droit.actif()) {
             return refus("UTILISATEUR_INACTIF", droit.salarie());
+        }
+        // 5B - Pointeuse : pas de porte à vérfier, le salarié est reconnu
+        if(numeroPorte == null) {
+            return new ReponseServeur("AUTORISE", null, droit.salarie(), null);
         }
         // 6 - Le salarié a t-il a cette porte ? sinon "ACCES_NON_AUTORISE"
         if(droit.portes() == null || !droit.portes().contains(numeroPorte)) {

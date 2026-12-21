@@ -19,9 +19,9 @@ public class RenvoiPassage {
     // Envoie les passages en attente. Appelé au retour du serveur, et toutes les minutes par sécurité
     @Scheduled(fixedDelay = 60_000)
     public synchronized void renvoyer() {
-        for (PassageHorsLigne passage: fileAttente.lister()) {
+        for (PassageHorsLigne passage : fileAttente.lister()) {
             try {
-                client.envoyerHorsLigne(passage);
+                client.envoyerPassageHorsLigne(passage);
                 fileAttente.supprimer(passage.evenementUuid());
                 log.info("Passage hors ligne transmis : {}", passage.evenementUuid());
             } catch (ServeurInjoignableException e) {
@@ -29,6 +29,18 @@ public class RenvoiPassage {
                 return;
             } catch (ServeurException e) {
                 log.error("Passage {} refusé par le serveur : {}", passage.evenementUuid(), e.getMessage());
+            }
+        }
+        for (PointageHorsLigne pointage: fileAttente.listerPointages()) {
+            try {
+                client.envoyerPointageHorsLigne(pointage);
+                fileAttente.supprimerPointage(pointage.evenementUuid());
+                log.info("Pointage hors ligne transmis : {}", pointage.evenementUuid());
+            } catch (ServeurInjoignableException e) {
+                log.info("Envoi interrompu, le serveur est de nouveau injoignable");
+                return;
+            } catch (ServeurException e) {
+                log.error("Pointage {} refusé par le serveur : {}", pointage.evenementUuid(), e.getMessage());
             }
         }
     }

@@ -44,4 +44,26 @@ public class FileAttente {
     public void supprimer(UUID evenementUuid) {
         jdbc.update("DELETE FROM passage_en_attente WHERE evenement_uuid = ?", evenementUuid.toString());
     }
+
+    // Range un pointage, en attendant le retour du serveur
+    public void ajouterPointage(PointageHorsLigne pointage) {
+        jdbc.update("INSERT INTO pointage_en_attente (evenement_uuid, horodatage, badge_uuid) VALUES (?, ?, ?)",
+                pointage.evenementUuid().toString(),
+                pointage.horodatage().toString(),
+                pointage.badgeUuid().toString());
+    }
+
+    // Tous les pointages en attente, du plus ancien au plus récent
+    public List<PointageHorsLigne> listerPointages() {
+        return jdbc.query("SELECT * FROM pointage_en_attente ORDER BY id ASC",
+                (ligne, numero) -> new PointageHorsLigne(
+                        UUID.fromString(ligne.getString("evenement_uuid")),
+                        Instant.parse(ligne.getString("horodatage")),
+                        UUID.fromString(ligne.getString("badge_uuid"))));
+    }
+
+    // Retire un pointage, une fois reçu par le serveur
+    public void supprimerPointage(UUID evenementUuid) {
+        jdbc.update("DELETE FROM pointage_en_attente WHERE evenement_uuid = ?", evenementUuid.toString());
+    }
 }
