@@ -87,7 +87,7 @@ public class DecisionAccesService {
     }
 
     // Droit par le rôle (la zone de la porte est dans ses zones) ou par une exception individuelle
-    private boolean aLeDroit(Utilisateur utilisateur, Porte porte) {
+    public boolean aLeDroit(Utilisateur utilisateur, Porte porte) {
         Long zoneId = porte.getZone().getId();
         boolean parLeRole = utilisateur.getRole().getZones().stream()
                 .anyMatch(zone -> zone.getId().equals(zoneId));

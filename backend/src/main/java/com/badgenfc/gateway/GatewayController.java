@@ -26,12 +26,14 @@ public class GatewayController {
     private final PointageService pointageService;
     private final FluxPasserelleService fluxPasserelleService;
     private final EncodageService encodageService;
+    private final ExportDroitsService exportDroitsService;
 
-    public GatewayController(PassageService passageService, PointageService pointageService, FluxPasserelleService fluxPasserelleService, EncodageService encodageService) {
+    public GatewayController(PassageService passageService, PointageService pointageService, FluxPasserelleService fluxPasserelleService, EncodageService encodageService, ExportDroitsService exportDroitsService) {
         this.passageService = passageService;
         this.pointageService = pointageService;
         this.fluxPasserelleService = fluxPasserelleService;
         this.encodageService = encodageService;
+        this.exportDroitsService = exportDroitsService;
     }
 
     @Operation(summary = "Vérfier la clé d'API", description = "Permet à une passerelle de vérifier que sa clé est acceptée par le serveur")
@@ -82,5 +84,13 @@ public class GatewayController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resultatEncodage(@Valid @RequestBody EncodageResultatRequest resultat, @AuthenticationPrincipal Passerelle passerelle) {
         encodageService.terminer(passerelle.getId(), resultat);
+    }
+
+    @Operation(summary = "Exporter les droits d'accès", description = "Copie complète des badges, et des portes que chacun peut ouvrir. La passerelle la garde en local pour décider seule quand le serveur est injoignable")
+    @ApiResponse(responseCode = "200", description = "Copie complète des droits")
+    @ApiResponse(responseCode = "401", description = "Clé d'API absente ou invalide")
+    @GetMapping("/droits")
+    public ExportDroitsResponse droits() {
+        return exportDroitsService.exporter();
     }
 }
