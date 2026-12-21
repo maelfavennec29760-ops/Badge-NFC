@@ -1,5 +1,6 @@
 package com.badgenfc.gateway;
 
+import com.badgenfc.access.PassageHorsLigneRequest;
 import com.badgenfc.access.PassageRequest;
 import com.badgenfc.access.PassageResponse;
 import com.badgenfc.access.PassageService;
@@ -92,5 +93,16 @@ public class GatewayController {
     @GetMapping("/droits")
     public ExportDroitsResponse droits() {
         return exportDroitsService.exporter();
+    }
+
+    @Operation(summary = "Envoyer un passage hors ligne", description = "Passage décidé par la passerelle pendant une panne serveur. Il est inscrit au journal sans être rejugé")
+    @ApiResponse(responseCode = "204", description = "Passage enregistré, ou déjà reçu")
+    @ApiResponse(responseCode = "400", description = "Requête mal formé")
+    @ApiResponse(responseCode = "401", description = "Clé d'API absente ou invalide")
+    @ApiResponse(responseCode = "404", description = "Numéro de porte inconnu")
+    @PostMapping("/passage/hors-ligne")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void passageHorsLigne(@Valid @RequestBody PassageHorsLigneRequest requete, @AuthenticationPrincipal Passerelle passerelle) {
+        passageService.enregistrerHorsLigne(requete, passerelle);
     }
 }

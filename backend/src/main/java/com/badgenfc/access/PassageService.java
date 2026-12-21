@@ -1,5 +1,7 @@
 package com.badgenfc.access;
 
+import com.badgenfc.badge.Badge;
+import com.badgenfc.badge.BadgeRepository;
 import com.badgenfc.door.Porte;
 import com.badgenfc.door.PorteRepository;
 import com.badgenfc.error.RessourceIntrouvableException;
@@ -17,12 +19,14 @@ public class PassageService {
     private final PorteRepository porteRepository;
     private final DecisionAccesService decisionAccesService;
     private final ApplicationEventPublisher publisher;
+    private final BadgeRepository badgeRepository;
 
-    public PassageService(JournalAccesRepository journalAccesRepository, PorteRepository porteRepository, DecisionAccesService decisionAccesService, ApplicationEventPublisher publisher) {
+    public PassageService(JournalAccesRepository journalAccesRepository, PorteRepository porteRepository, DecisionAccesService decisionAccesService, ApplicationEventPublisher publisher, BadgeRepository badgeRepository) {
         this.journalAccesRepository = journalAccesRepository;
         this.porteRepository = porteRepository;
         this.decisionAccesService = decisionAccesService;
         this.publisher = publisher;
+        this.badgeRepository = badgeRepository;
     }
 
     // Traite un passage de badge envoyé par une passerelle, en ligne
@@ -33,8 +37,8 @@ public class PassageService {
         if (dejaRecu.isPresent()) {
             JournalAcces ligneExistante = dejaRecu.get();
             return new PassageResponse(ligneExistante.getResultat(),
-                nomComplet(ligneExistante.getUtilisateur()),
-                ligneExistante.getMotif());
+                    nomComplet(ligneExistante.getUtilisateur()),
+                    ligneExistante.getMotif());
         }
         // 2 - La porte où est installée la passerelle
         Porte porte = porteRepository.findByNumero(requete.numeroPorte())
@@ -61,6 +65,29 @@ public class PassageService {
                 decision.motif() != null ? decision.motif().toString() : null
         ));
         return new PassageResponse(decision.resultat(), nomComplet(decision.utilisateur()), decision.motif());
+    }
+
+    // Enregistre un passage décidé hors ligne : on ne rejuge pas, on note ce qu'il c'est passé
+    @Transactional
+    public void enregistrerHorsLigne(PassageHorsLigneRequest requete, Passerelle passerelle) {
+        // 1 - Déjà reçu ? return
+        Optional<JournalAcces> dejaRecu = journalAccesRepository.findByEvenementUuid(requete.evenementUuid());
+        if (dejaRecu.isPresent()) return;
+        // 2 - La porte
+        Porte porte = porteRepository.findByNumero(requete.numeroPorte())
+                .orElseThrow(() -> new RessourceIntrouvableException("Porte introuvable : " + requete.numeroPorte()));
+        // 3 - Le salarié, ou null si la carte est inconnue
+        Utilisateur utilisateur = requete.badgeUuid() == null ? null
+                : badgeRepository.findByBadgeUuid(requete.badgeUuid())
+                .map(Badge::getUtilisateur).orElse(null);
+        // 4 - Le journal, avec hors ligne true
+        JournalAcces ligne;
+        if (requete.resultat() == ResultatAcces.AUTORISE) {
+            ligne = JournalAcces.autorise(requete.evenementUuid(), requete.horodatage(), requete.uidCarte(), true, porte, utilisateur, passerelle);
+        } else {
+            ligne = JournalAcces.refuse(requete.evenementUuid(), requete.horodatage(), requete.uidCarte(), requete.motif(), true, porte, utilisateur, passerelle);
+        }
+        journalAccesRepository.save(ligne);
     }
 
     // Méthodes internes
