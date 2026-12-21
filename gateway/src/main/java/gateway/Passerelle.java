@@ -23,17 +23,19 @@ public class Passerelle implements CommandLineRunner {
     private final ClientServeur client;
     private final Affichage affichage;
     private final FluxServeur flux;
+    private final SynchronisationDroits synchronisation;
     private ModeFonctionnement mode;
 
     private static final long DELAI_ENCODAGE_MS = 30_000;
 
-    public Passerelle(LecteurNfc lecteur, MenuDemarrage menu, ConfigPasserelle configPasserelle, ClientServeur client, Affichage affichage, FluxServeur flux) {
+    public Passerelle(LecteurNfc lecteur, MenuDemarrage menu, ConfigPasserelle configPasserelle, ClientServeur client, Affichage affichage, FluxServeur flux, SynchronisationDroits synchronisation) {
         this.lecteur = lecteur;
         this.menu = menu;
         this.configPasserelle = configPasserelle;
         this.client = client;
         this.affichage = affichage;
         this.flux = flux;
+        this.synchronisation = synchronisation;
     }
 
     @Override
@@ -48,6 +50,7 @@ public class Passerelle implements CommandLineRunner {
                 : menu.choisir();
         log.info("Serveur : {}", configPasserelle.urlServeur());
         log.info("Passerelle démarrée en mode {}", mode.description());
+        synchronisation.synchroniser();
         flux.demarrer();
         while (true) {
             if (!lecteur.connecter()) {

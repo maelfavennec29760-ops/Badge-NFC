@@ -1,6 +1,13 @@
 spring:
   application:
     name: gateway
+  datasource:
+    url: jdbc:sqlite:passerelle.db
+    hikari:
+      maximum-pool-size: 1
+  sql:
+    init:
+      mode: always
   config:
     import: optional:file:.env[.properties]
 

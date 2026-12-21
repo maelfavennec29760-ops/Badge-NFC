@@ -56,6 +56,27 @@ public class ClientServeur {
         }
     }
 
+    public ExportDroitsResponse recupererDroits() throws ServeurException {
+        HttpRequest requete = HttpRequest.newBuilder(URI.create(config.urlServeur() + "/api/gateway/droits"))
+                .timeout(DELAI)
+                .header("X-API-Key", config.cleApi())
+                .GET()
+                .build();
+        HttpResponse<String> reponse;
+        try {
+            reponse = http.send(requete, HttpResponse.BodyHandlers.ofString());
+        } catch (IOException e) {
+            throw new ServeurException("Serveur injoignable (" + e.getClass().getSimpleName() + ")", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ServeurException("Récupération interrompu", e);
+        }
+        if(reponse.statusCode() != 200) {
+            throw new ServeurException("Réponse inattendue du serveur : HTTP " + reponse.statusCode());
+        }
+        return json.readValue(reponse.body(), ExportDroitsResponse.class);
+    }
+
     // Méthodes internes
 
     private ReponseServeur envoyer(String chemin, Object demande) throws ServeurException {
