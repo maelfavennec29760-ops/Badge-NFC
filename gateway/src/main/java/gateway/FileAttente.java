@@ -3,6 +3,10 @@ package gateway;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
 @Repository
 public class FileAttente {
     private final JdbcTemplate jdbc;
@@ -21,5 +25,23 @@ public class FileAttente {
             passage.numeroPorte(),
             passage.resultat(),
             passage.motif());
+    }
+
+    // Tous les passages en attente, du plus ancien au plus récent
+    public List<PassageHorsLigne> lister() {
+        return jdbc.query("SELECT * FROM passage_en_attente ORDER BY id ASC",
+                (ligne, numero) -> new PassageHorsLigne(
+                        UUID.fromString(ligne.getString("evenement_uuid")),
+                        Instant.parse(ligne.getString("horodatage")),
+                        ligne.getString("uid_carte"),
+                        ligne.getString("badge_uuid"),
+                        ligne.getInt("numero_porte"),
+                        ligne.getString("resultat"),
+                        ligne.getString("motif")));
+    }
+
+    // Retire un passage, une fois reçu par le serveur
+    public void supprimer(UUID evenementUuid) {
+        jdbc.update("DELETE FROM passage_en_attente WHERE evenement_uuid = ?", evenementUuid.toString());
     }
 }

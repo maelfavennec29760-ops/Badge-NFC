@@ -77,6 +77,30 @@ public class ClientServeur {
         return json.readValue(reponse.body(), ExportDroitsResponse.class);
     }
 
+    public void envoyerHorsLigne(PassageHorsLigne passage) throws ServeurException {
+        HttpRequest requete = HttpRequest.newBuilder(URI.create(config.urlServeur() + "/api/gateway/passages/hors-ligne"))
+                .timeout(DELAI)
+                .header("Content-Type", "application/json")
+                .header("X-API-Key", config.cleApi())
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(passage)))
+                .build();
+        HttpResponse<String> reponse;
+        try {
+            reponse = http.send(requete, HttpResponse.BodyHandlers.ofString());
+        } catch (IOException e) {
+            throw new ServeurInjoignableException("Serveur injoignable (" + e.getClass().getSimpleName() + ")", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ServeurException("Envoi interrompu", e);
+        }
+        if (reponse.statusCode() >= 500) {
+            throw new ServeurInjoignableException("Serveur en panne : HTTP " + reponse.statusCode());
+        }
+        if (reponse.statusCode() != 204) {
+            throw new ServeurException("Réponse inattendue du serveur : HTTP " + reponse.statusCode());
+        }
+    }
+
     // Méthodes internes
 
     private ReponseServeur envoyer(String chemin, Object demande) throws ServeurException {

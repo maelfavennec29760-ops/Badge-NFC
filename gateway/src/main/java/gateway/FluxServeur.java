@@ -24,15 +24,17 @@ public class FluxServeur {
     private final ConfigPasserelle config;
     private final SynchronisationDroits synchronisationDroits;
     private final EtatServeur etat;
+    private final RenvoiPassage renvoi;
 
     // La boîte aux lettres : la dernière demande reçue, ou null
     private final AtomicReference<DemandeEncodage> demande = new AtomicReference<>();
 
-    public FluxServeur(JsonMapper json, ConfigPasserelle config, SynchronisationDroits synchronisationDroits, EtatServeur etat) {
+    public FluxServeur(JsonMapper json, ConfigPasserelle config, SynchronisationDroits synchronisationDroits, EtatServeur etat, RenvoiPassage renvoi) {
         this.json = json;
         this.config = config;
         this.synchronisationDroits = synchronisationDroits;
         this.etat = etat;
+        this.renvoi = renvoi;
     }
 
     // Lance l'écoute dans un thread à part, qui se reconnecte tout seul
@@ -80,6 +82,7 @@ public class FluxServeur {
         }
         log.info("Abonné au flux du serveur");
         etat.changer(true);
+        renvoi.renvoyer();
         synchronisationDroits.synchroniser();
         String type = null;
         Iterator<String> lignes = reponse.body().iterator();
