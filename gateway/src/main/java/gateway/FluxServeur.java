@@ -22,13 +22,15 @@ public class FluxServeur {
     private final HttpClient http = HttpClient.newHttpClient();
     private final JsonMapper json;
     private final ConfigPasserelle config;
+    private final SynchronisationDroits synchronisationDroits;
 
     // La boîte aux lettres : la dernière demande reçue, ou null
     private final AtomicReference<DemandeEncodage> demande = new AtomicReference<>();
 
-    public FluxServeur(JsonMapper json, ConfigPasserelle config) {
+    public FluxServeur(JsonMapper json, ConfigPasserelle config, SynchronisationDroits synchronisationDroits) {
         this.json = json;
         this.config = config;
+        this.synchronisationDroits = synchronisationDroits;
     }
 
     // Lance l'écoute dans un thread à part, qui se reconnecte tout seul
@@ -74,6 +76,7 @@ public class FluxServeur {
             throw new IOException("HTTP " + reponse.statusCode());
         }
         log.info("Abonné au flux du serveur");
+        synchronisationDroits.synchroniser();
         String type = null;
         Iterator<String> lignes = reponse.body().iterator();
         while (lignes.hasNext()) {
@@ -85,6 +88,9 @@ public class FluxServeur {
                 DemandeEncodage recue = json.readValue(texte, DemandeEncodage.class);
                 demande.set(recue);
                 log.info("Demande d'encodage reçue pour {} (badge {})", recue.nomAffiche(), recue.badgeUuid());
+            } else if (ligne.startsWith("data") && "droits".equals(type)) {
+                log.info("Droits modifiés sur le serveur");
+                synchronisationDroits.synchroniser();
             }
         }
         throw new IOException("Fin du flux");

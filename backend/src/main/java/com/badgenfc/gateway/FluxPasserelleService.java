@@ -1,7 +1,9 @@
 package com.badgenfc.gateway;
 
+import com.badgenfc.access.DroitsModifies;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
@@ -41,6 +43,12 @@ public class FluxPasserelleService {
             connectees.remove(passerelleId, emitter);
             return false;
         }
+    }
+
+    // Les droits ont changé : chaque passerelle connectée doit refaire sa copie
+    @TransactionalEventListener
+    public void surDroitsModifies(DroitsModifies evenement) {
+        connectees.keySet().forEach(e -> envoyer(e, "droits", "ok"));
     }
 
     public Set<Long> idsConnectees() {

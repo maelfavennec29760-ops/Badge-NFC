@@ -1,8 +1,10 @@
 package com.badgenfc.badge;
 
+import com.badgenfc.access.DroitsModifies;
 import com.badgenfc.error.ConflitException;
 import com.badgenfc.error.RessourceIntrouvableException;
 import com.badgenfc.user.UtilisateurRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,10 +14,12 @@ import java.util.List;
 public class BadgeService {
     private final BadgeRepository badgeRepository;
     private final UtilisateurRepository utilisateurRepository;
+    private final ApplicationEventPublisher publisher;
 
-    public BadgeService(BadgeRepository badgeRepository, UtilisateurRepository utilisateurRepository) {
+    public BadgeService(BadgeRepository badgeRepository, UtilisateurRepository utilisateurRepository, ApplicationEventPublisher publisher) {
         this.badgeRepository = badgeRepository;
         this.utilisateurRepository = utilisateurRepository;
+        this.publisher = publisher;
     }
 
     // Liste les badges d'un utilisateur
@@ -43,6 +47,7 @@ public class BadgeService {
             throw new ConflitException("Le badge " + id + " est déjà bloqué");
         }
         badge.bloquer(requete.motif());
+        publisher.publishEvent(new DroitsModifies());
         return BadgeResponse.depuis(badge);
     }
 
@@ -58,6 +63,7 @@ public class BadgeService {
             throw new ConflitException("Cet utilisateur a déjà un badge actif : bloquez-le avant de débloquer celui-ci");
         }
         badge.debloquer();
+        publisher.publishEvent(new DroitsModifies());
         return BadgeResponse.depuis(badge);
     }
 
