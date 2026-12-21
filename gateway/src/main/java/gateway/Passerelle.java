@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
 import javax.smartcardio.CardException;
@@ -25,11 +26,13 @@ public class Passerelle implements CommandLineRunner {
     private final FluxServeur flux;
     private final DecisionLocale decisionLocale;
     private final EtatServeur etat;
+    private final FileAttente fileAttente;
+    private final SignatureBadge signature;
     private ModeFonctionnement mode;
 
     private static final long DELAI_ENCODAGE_MS = 30_000;
 
-    public Passerelle(LecteurNfc lecteur, MenuDemarrage menu, ConfigPasserelle configPasserelle, ClientServeur client, Affichage affichage, FluxServeur flux, DecisionLocale decisionLocale, EtatServeur etat) {
+    public Passerelle(LecteurNfc lecteur, MenuDemarrage menu, ConfigPasserelle configPasserelle, ClientServeur client, Affichage affichage, FluxServeur flux, DecisionLocale decisionLocale, EtatServeur etat, FileAttente fileAttente, SignatureBadge signature) {
         this.lecteur = lecteur;
         this.menu = menu;
         this.configPasserelle = configPasserelle;
@@ -38,6 +41,8 @@ public class Passerelle implements CommandLineRunner {
         this.flux = flux;
         this.decisionLocale = decisionLocale;
         this.etat = etat;
+        this.fileAttente = fileAttente;
+        this.signature = signature;
     }
 
     @Override
@@ -199,7 +204,27 @@ public class Passerelle implements CommandLineRunner {
         } catch (ServeurInjoignableException e) {
             log.info("{} : décision locale", e.getMessage());
             etat.changer(false);
-            return decisionLocale.decider(demande.contenuBadge(), demande.uidCarte(), demande.numeroPorte());
+            ReponseServeur reponse = decisionLocale.decider(demande.contenuBadge(), demande.uidCarte(), demande.numeroPorte());
+            garderTrace(demande, reponse);
+            return reponse;
+        }
+    }
+
+    // Range le passage hors ligne, pour l'envoyer au retour du serveur
+    private void garderTrace(DemandePassage demande, ReponseServeur reponse) {
+        String badgeUuid = signature.verifier(demande.contenuBadge()).orElse(null);
+        try {
+            fileAttente.ajouter(new PassageHorsLigne(
+                    demande.evenementUuid(),
+                    demande.horodatage(),
+                    demande.uidCarte(),
+                    badgeUuid,
+                    demande.numeroPorte(),
+                    reponse.resultat(),
+                    reponse.motif()
+            ));
+        } catch (DataAccessException e) {
+            log.error("Passage hors ligne non enregistré : {}", e.getMessage());
         }
     }
 }

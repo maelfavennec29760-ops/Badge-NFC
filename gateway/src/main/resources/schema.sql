@@ -14,3 +14,14 @@ CREATE TABLE IF NOT EXISTS droit_porte (
                                            numero_porte INTEGER NOT NULL,
                                            PRIMARY KEY (badge_uuid, numero_porte)
     );
+-- Les passages faits hors ligne, en attente d'envoi au serveur
+CREATE TABLE IF NOT EXISTS passage_en_attente (
+                                                  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+                                                  evenement_uuid TEXT NOT NULL UNIQUE,
+                                                  horodatage     TEXT NOT NULL,
+                                                  uid_carte      TEXT NOT NULL,
+                                                  badge_uuid     TEXT,
+                                                  numero_porte   INTEGER NOT NULL,
+                                                  resultat       TEXT NOT NULL,
+                                                  motif          TEXT
+);
