@@ -20,4 +20,5 @@ public interface BadgeRepository extends JpaRepository<Badge, Long> {
     boolean existsByUtilisateurIdAndStatut(Long utilisateurId, StatutBadge statut);
 
     boolean existsByUidCarteAndStatut(String uidCarte, StatutBadge statut);
+
 }

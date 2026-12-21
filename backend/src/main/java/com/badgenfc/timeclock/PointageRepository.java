@@ -35,4 +35,7 @@ public interface PointageRepository extends JpaRepository<Pointage, Long> {
         ORDER BY p.horodatage DESC
         """)
     List<Pointage> trouverDerniersPointages(@Param("sens") SensPointage sens, @Param("limite") Instant limite);
+
+    // Dernier pointage d'un salarié AVANT une heure donnée, pour un pointage reçu en retard
+    Optional<Pointage> findFirstByUtilisateurIdAndHorodatageBeforeOrderByHorodatageDesc(Long utilisateur, Instant horodatage);
 }

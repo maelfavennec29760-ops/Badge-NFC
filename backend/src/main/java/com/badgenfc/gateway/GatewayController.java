@@ -6,6 +6,7 @@ import com.badgenfc.access.PassageResponse;
 import com.badgenfc.access.PassageService;
 import com.badgenfc.badge.EncodageResultatRequest;
 import com.badgenfc.badge.EncodageService;
+import com.badgenfc.timeclock.PointageHorsLigneRequest;
 import com.badgenfc.timeclock.PointageRequest;
 import com.badgenfc.timeclock.PointageResponse;
 import com.badgenfc.timeclock.PointageService;
@@ -104,5 +105,16 @@ public class GatewayController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void passageHorsLigne(@Valid @RequestBody PassageHorsLigneRequest requete, @AuthenticationPrincipal Passerelle passerelle) {
         passageService.enregistrerHorsLigne(requete, passerelle);
+    }
+
+    @Operation(summary = "Envoyer un pointage hors ligne", description = "Pointage fait pendant une panne du serveur. Le sens est calculé d'après son heure réelle")
+    @ApiResponse(responseCode = "204", description = "Pointage enregistré, ou déjà reçu")
+    @ApiResponse(responseCode = "400", description = "Requête mal formé")
+    @ApiResponse(responseCode = "401", description = "Clé d'API absente ou invalide")
+    @ApiResponse(responseCode = "404", description = "Badge inconnu")
+    @PostMapping("/pointages/hors-ligne")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void pointageHorsLigne(@Valid @RequestBody PointageHorsLigneRequest requete, @AuthenticationPrincipal Passerelle passerelle) {
+        pointageService.enregistrerHorsLigne(requete, passerelle);
     }
 }

@@ -3,6 +3,9 @@ package com.badgenfc.timeclock;
 import com.badgenfc.access.DecisionAcces;
 import com.badgenfc.access.DecisionAccesService;
 import com.badgenfc.access.ResultatAcces;
+import com.badgenfc.badge.Badge;
+import com.badgenfc.badge.BadgeRepository;
+import com.badgenfc.error.RessourceIntrouvableException;
 import com.badgenfc.gateway.Passerelle;
 import com.badgenfc.user.Utilisateur;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,19 +24,22 @@ public class PointageService {
     private final Duration delaiAntiDouble;
     private final Duration seuilOubli;
     private final ApplicationEventPublisher publisher;
+    private final BadgeRepository badgeRepository;
 
     public PointageService(
             PointageRepository pointageRepository,
             DecisionAccesService decisionAccesService,
             @Value("${app.pointage.delai-anti-double}") Duration delaiAntiDouble,
             @Value("${app.pointage.seuil-oubli}") Duration seuilOubli,
-            ApplicationEventPublisher publisher
+            ApplicationEventPublisher publisher,
+            BadgeRepository badgeRepository
     ) {
         this.pointageRepository = pointageRepository;
         this.decisionAccesService = decisionAccesService;
         this.delaiAntiDouble = delaiAntiDouble;
         this.seuilOubli = seuilOubli;
         this.publisher = publisher;
+        this.badgeRepository = badgeRepository;
     }
 
     // Traite un badge présenté à la pointeuse
@@ -69,6 +75,22 @@ public class PointageService {
                 passerelle.getNom()
         ));
         return new PointageResponse(ResultatAcces.AUTORISE, sens, nomComplet(utilisateur), null);
+    }
+
+    // Enregistre un pointage fait pendant une panne : le sens est calculé d'après son heure réelle
+    @Transactional
+    public void enregistrerHorsLigne(PointageHorsLigneRequest requete, Passerelle passerelle) {
+        Optional<Pointage> dejaRecu = pointageRepository.findByEvenementUuid(requete.evenementUuid());
+        if (dejaRecu.isPresent()) return;
+        // Le salarié, retrouvé grâce à son badge
+        Utilisateur utilisateur = badgeRepository.findByBadgeUuid(requete.badgeUuid())
+                .map(Badge::getUtilisateur)
+                .orElseThrow(() -> new RessourceIntrouvableException("Badge introuvable : " + requete.badgeUuid()));
+        // Son dernier pointage AVANT celui-ci
+        Optional<Pointage> dernier = pointageRepository.findFirstByUtilisateurIdAndHorodatageBeforeOrderByHorodatageDesc(utilisateur.getId(), requete.horodatage());
+        if (dernier.isPresent() && estTropProche(dernier.get(), requete.horodatage())) return;
+        SensPointage sens = deduireSens(dernier, requete.horodatage());
+        pointageRepository.save(new Pointage(requete.evenementUuid(), requete.horodatage(), sens, true, utilisateur, passerelle));
     }
 
     // Méthode interne

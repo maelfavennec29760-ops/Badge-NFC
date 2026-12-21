@@ -3,6 +3,7 @@ package com.badgenfc.timeclock;
 import com.badgenfc.access.DecisionAcces;
 import com.badgenfc.access.DecisionAccesService;
 import com.badgenfc.access.ResultatAcces;
+import com.badgenfc.badge.BadgeRepository;
 import com.badgenfc.gateway.Passerelle;
 import com.badgenfc.user.Utilisateur;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +30,8 @@ public class PointageServiceTest {
     private DecisionAccesService decisionAccesService;
     @Mock
     private ApplicationEventPublisher publisher;
+    @Mock
+    private BadgeRepository badgeRepository;
     private PointageService service;
     private final Utilisateur paul = mock(Utilisateur.class);
     private final Passerelle passerelle = mock(Passerelle.class);
@@ -42,7 +45,7 @@ public class PointageServiceTest {
         service = new PointageService(pointageRepository, decisionAccesService,
                 Duration.ofMinutes(2),
                 Duration.ofHours(14),
-                publisher);
+                publisher, badgeRepository);
     }
 
     // Une requête de pointeuse à l'heure donnée, avec un nouvel UUID
