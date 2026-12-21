@@ -9,4 +9,5 @@ public interface Affichage {
     void encodageReussi(String salarie);
     void encodageEchoue(String raison);
     void progression(String etape, int fait, int total);
+    void etatServeur(boolean enLigne);
 }

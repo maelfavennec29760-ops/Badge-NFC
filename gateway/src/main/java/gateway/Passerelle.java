@@ -24,11 +24,12 @@ public class Passerelle implements CommandLineRunner {
     private final Affichage affichage;
     private final FluxServeur flux;
     private final DecisionLocale decisionLocale;
+    private final EtatServeur etat;
     private ModeFonctionnement mode;
 
     private static final long DELAI_ENCODAGE_MS = 30_000;
 
-    public Passerelle(LecteurNfc lecteur, MenuDemarrage menu, ConfigPasserelle configPasserelle, ClientServeur client, Affichage affichage, FluxServeur flux, DecisionLocale decisionLocale) {
+    public Passerelle(LecteurNfc lecteur, MenuDemarrage menu, ConfigPasserelle configPasserelle, ClientServeur client, Affichage affichage, FluxServeur flux, DecisionLocale decisionLocale, EtatServeur etat) {
         this.lecteur = lecteur;
         this.menu = menu;
         this.configPasserelle = configPasserelle;
@@ -36,6 +37,7 @@ public class Passerelle implements CommandLineRunner {
         this.affichage = affichage;
         this.flux = flux;
         this.decisionLocale = decisionLocale;
+        this.etat = etat;
     }
 
     @Override
@@ -191,9 +193,12 @@ public class Passerelle implements CommandLineRunner {
     // Demande au serveur. S'il est en panne, la passerelle décide seule avec sa copie locale
     private ReponseServeur passerLaPorte(DemandePassage demande) throws ServeurException {
         try {
-            return client.envoyerPassage(demande);
+            ReponseServeur reponse = client.envoyerPassage(demande);
+            etat.changer(true);
+            return reponse;
         } catch (ServeurInjoignableException e) {
             log.info("{} : décision locale", e.getMessage());
+            etat.changer(false);
             return decisionLocale.decider(demande.contenuBadge(), demande.uidCarte(), demande.numeroPorte());
         }
     }

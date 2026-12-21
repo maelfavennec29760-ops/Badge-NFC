@@ -23,14 +23,16 @@ public class FluxServeur {
     private final JsonMapper json;
     private final ConfigPasserelle config;
     private final SynchronisationDroits synchronisationDroits;
+    private final EtatServeur etat;
 
     // La boîte aux lettres : la dernière demande reçue, ou null
     private final AtomicReference<DemandeEncodage> demande = new AtomicReference<>();
 
-    public FluxServeur(JsonMapper json, ConfigPasserelle config, SynchronisationDroits synchronisationDroits) {
+    public FluxServeur(JsonMapper json, ConfigPasserelle config, SynchronisationDroits synchronisationDroits, EtatServeur etat) {
         this.json = json;
         this.config = config;
         this.synchronisationDroits = synchronisationDroits;
+        this.etat = etat;
     }
 
     // Lance l'écoute dans un thread à part, qui se reconnecte tout seul
@@ -50,7 +52,8 @@ public class FluxServeur {
             try {
                 ecouter();
             } catch (IOException | UncheckedIOException e) {
-                log.warn("Flux du serveur coupé ({}). Reconnexion dans 5 secondes...", e.getClass().getSimpleName());
+                log.info("Flux du serveur coupé ({}). Reconnexion dans 5 secondes...", e.getClass().getSimpleName());
+                etat.changer(false);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return;
@@ -76,6 +79,7 @@ public class FluxServeur {
             throw new IOException("HTTP " + reponse.statusCode());
         }
         log.info("Abonné au flux du serveur");
+        etat.changer(true);
         synchronisationDroits.synchroniser();
         String type = null;
         Iterator<String> lignes = reponse.body().iterator();

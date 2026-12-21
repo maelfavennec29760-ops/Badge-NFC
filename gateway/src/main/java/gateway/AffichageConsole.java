@@ -83,6 +83,15 @@ public class AffichageConsole implements Affichage {
         }
     }
 
+    @Override
+    public void etatServeur(boolean enLigne) {
+        if(enLigne) {
+            bandeau(VERT, "EN LIGNE", "Connecté au serveur");
+        } else {
+            bandeau(ROUGE, "HORS LIGNE", "Serveur injoignable");
+        }
+    }
+
     // Le cadre coloré avec le titre centré, puis les détails et l'heure en dessous
     private void bandeau(String couleur, String titre, String... lignes) {
         String bord = "#".repeat(LARGEUR);
