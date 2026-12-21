@@ -1,5 +1,6 @@
 package com.badgenfc.badge;
 
+import com.badgenfc.access.DroitsModifies;
 import com.badgenfc.error.ConflitException;
 import com.badgenfc.error.RessourceIntrouvableException;
 import com.badgenfc.gateway.FluxPasserelleService;
@@ -71,6 +72,7 @@ public class EncodageService {
                 throw new ConflitException("Cette carte est déjà le badge actif d'un autre salarié");
             }
             badgeRepository.save(new Badge(resultat.badgeUuid(), resultat.uidCarte(), utilisateur));
+            publisher.publishEvent(new DroitsModifies());
         }
         publisher.publishEvent(new EncodageEvenement(
                 demande.badgeUuid(),

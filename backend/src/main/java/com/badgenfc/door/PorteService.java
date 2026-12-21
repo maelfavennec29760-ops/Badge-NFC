@@ -1,10 +1,12 @@
 package com.badgenfc.door;
 
+import com.badgenfc.access.DroitsModifies;
 import com.badgenfc.access.JournalAcces;
 import com.badgenfc.access.JournalAccesRepository;
 import com.badgenfc.error.ConflitException;
 import com.badgenfc.error.RessourceIntrouvableException;
 import com.badgenfc.user.UtilisateurRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,13 +18,15 @@ public class PorteService {
     private final ZoneRepository zoneRepository;
     private final JournalAccesRepository journalAccesRepository;
     private final UtilisateurRepository utilisateurRepository;
+    private final ApplicationEventPublisher publisher;
 
     public PorteService(PorteRepository porteRepository, ZoneRepository zoneRepository,
-                        JournalAccesRepository journalAccesRepository, UtilisateurRepository utilisateurRepository) {
+                        JournalAccesRepository journalAccesRepository, UtilisateurRepository utilisateurRepository, ApplicationEventPublisher publisher) {
         this.porteRepository = porteRepository;
         this.zoneRepository = zoneRepository;
         this.journalAccesRepository = journalAccesRepository;
         this.utilisateurRepository = utilisateurRepository;
+        this.publisher = publisher;
     }
 
     // Liste toutes les portes
@@ -52,6 +56,7 @@ public class PorteService {
         }
         Zone zone = chercherZone(requete.zoneId());
         Porte porte = new Porte(requete.numero(), nom, svgId, zone);
+        publisher.publishEvent(new DroitsModifies());
         return PorteResponse.depuis(porteRepository.save(porte));
     }
 
@@ -72,6 +77,7 @@ public class PorteService {
         porte.setNom(nom);
         porte.setSvgId(svgId);
         porte.setZone(zone);
+        publisher.publishEvent(new DroitsModifies());
         return PorteResponse.depuis(porte);
     }
 
@@ -86,6 +92,7 @@ public class PorteService {
             throw new ConflitException("Impossible de supprimer cette porte : elle est attribuée en exception à des utilisateurs");
         }
         porteRepository.delete(porte);
+        publisher.publishEvent(new DroitsModifies());
     }
 
     // Méthode interne : trouve la porte ou lève une exception 404

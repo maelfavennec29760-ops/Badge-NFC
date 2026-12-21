@@ -1,11 +1,13 @@
 package com.badgenfc.user;
 
+import com.badgenfc.access.DroitsModifies;
 import com.badgenfc.badge.Badge;
 import com.badgenfc.badge.BadgeRepository;
 import com.badgenfc.door.Porte;
 import com.badgenfc.door.PorteRepository;
 import com.badgenfc.error.ConflitException;
 import com.badgenfc.error.RessourceIntrouvableException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -23,13 +25,15 @@ public class UtilisateurService {
     private final PorteRepository porteRepository;
     private final PhotoStockage photoStockage;
     private final BadgeRepository badgeRepository;
+    private final ApplicationEventPublisher publisher;
 
-    public UtilisateurService(UtilisateurRepository utilisateurRepository, RoleRepository roleRepository, PorteRepository porteRepository, PhotoStockage photoStockage, BadgeRepository badgeRepository) {
+    public UtilisateurService(UtilisateurRepository utilisateurRepository, RoleRepository roleRepository, PorteRepository porteRepository, PhotoStockage photoStockage, BadgeRepository badgeRepository, ApplicationEventPublisher publisher) {
         this.utilisateurRepository = utilisateurRepository;
         this.roleRepository = roleRepository;
         this.porteRepository = porteRepository;
         this.photoStockage = photoStockage;
         this.badgeRepository = badgeRepository;
+        this.publisher = publisher;
     }
 
     // Liste tous les utilisateurs, avec le status de leur badge
@@ -81,6 +85,7 @@ public class UtilisateurService {
         utilisateur.setPrenom(requete.prenom().trim());
         utilisateur.setService(requete.service());
         utilisateur.setRole(chercherRole(requete.roleId()));
+        publisher.publishEvent(new DroitsModifies());
         return repondre(utilisateur);
     }
 
@@ -89,6 +94,7 @@ public class UtilisateurService {
     public UtilisateurResponse desactiver(Long id) {
         Utilisateur utilisateur = chercher(id);
         utilisateur.setActif(false);
+        publisher.publishEvent(new DroitsModifies());
         return repondre(utilisateur);
     }
 
@@ -98,6 +104,7 @@ public class UtilisateurService {
         Utilisateur utilisateur = chercher(id);
         Porte porte = chercherPorte(porteId);
         utilisateur.getPortesEnException().add(porte);
+        publisher.publishEvent(new DroitsModifies());
         return repondre(utilisateur);
     }
 
@@ -107,6 +114,7 @@ public class UtilisateurService {
         Utilisateur utilisateur = chercher(id);
         Porte porte = chercherPorte(porteId);
         utilisateur.getPortesEnException().remove(porte);
+        publisher.publishEvent(new DroitsModifies());
         return repondre(utilisateur);
     }
 

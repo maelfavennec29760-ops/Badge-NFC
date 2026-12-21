@@ -1,9 +1,11 @@
 package com.badgenfc.user;
 
+import com.badgenfc.access.DroitsModifies;
 import com.badgenfc.door.Zone;
 import com.badgenfc.door.ZoneRepository;
 import com.badgenfc.error.ConflitException;
 import com.badgenfc.error.RessourceIntrouvableException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,12 +18,14 @@ public class RoleService {
     private final GroupeRepository groupeRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final ZoneRepository zoneRepository;
+    private final ApplicationEventPublisher publisher;
 
-    public RoleService(RoleRepository roleRepository, GroupeRepository groupeRepository, UtilisateurRepository utilisateurRepository, ZoneRepository zoneRepository) {
+    public RoleService(RoleRepository roleRepository, GroupeRepository groupeRepository, UtilisateurRepository utilisateurRepository, ZoneRepository zoneRepository, ApplicationEventPublisher publisher) {
         this.roleRepository = roleRepository;
         this.groupeRepository = groupeRepository;
         this.utilisateurRepository = utilisateurRepository;
         this.zoneRepository = zoneRepository;
+        this.publisher = publisher;
     }
 
     // Liste tous les rôles
@@ -69,6 +73,7 @@ public class RoleService {
         role.setAccesDimanche(requete.accesDimanche());
         role.setGroupe(groupe);
         appliquerZones(role, requete.zoneIds());
+        publisher.publishEvent(new DroitsModifies());
         return RoleResponse.depuis(role);
     }
 
