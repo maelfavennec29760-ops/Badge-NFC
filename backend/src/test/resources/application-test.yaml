@@ -1,0 +1,8 @@
+app:
+  jwt:
+    secret: secret-de-test-uniquement-pour-les-tests-0123456789
+  admin:
+    identifiant: admin-test
+    mot-de-passe: mot-de-passe-test
+  badge:
+    secret: cle-badge-de-test
