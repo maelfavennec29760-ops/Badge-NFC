@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -80,5 +81,26 @@ public class EncodageService {
                 salarie,
                 resultat.raison()
         ));
+    }
+
+    // Enregistre un badge encodé pendant une panne : bloque l'ancien, crée le nouveau
+    @Transactional
+    public void enregistrerHorsLigne(EncodageHorsLigneRequest requete) {
+        if (badgeRepository.findByBadgeUuid(requete.badgeUuid()).isPresent()) return;
+        Badge ancien = badgeRepository.findByBadgeUuid(requete.ancienBadgeUuid())
+                .orElseThrow(() -> new RessourceIntrouvableException("Badge introuvable : " + requete.ancienBadgeUuid()));
+        if (ancien.getStatut() == StatutBadge.ACTIF) {
+            ancien.bloquer(MotifBlocage.PERDU);
+            badgeRepository.flush();
+        }
+        Utilisateur utilisateur = ancien.getUtilisateur();
+        if (badgeRepository.existsByUtilisateurIdAndStatut(utilisateur.getId(), StatutBadge.ACTIF)) {
+            throw new ConflitException("Ce salarié a reçu un autre badge pendant la panne");
+        }
+        if (badgeRepository.existsByUidCarteAndStatut(requete.uidCarte(), StatutBadge.ACTIF)) {
+            throw new ConflitException("Cette carte est déjà le badge actif d'un autre salarié");
+        }
+        badgeRepository.save(new Badge(requete.badgeUuid(), requete.uidCarte(), utilisateur));
+        publisher.publishEvent(new DroitsModifies());
     }
 }

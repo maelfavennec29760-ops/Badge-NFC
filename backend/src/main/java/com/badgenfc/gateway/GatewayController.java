@@ -4,6 +4,7 @@ import com.badgenfc.access.PassageHorsLigneRequest;
 import com.badgenfc.access.PassageRequest;
 import com.badgenfc.access.PassageResponse;
 import com.badgenfc.access.PassageService;
+import com.badgenfc.badge.EncodageHorsLigneRequest;
 import com.badgenfc.badge.EncodageResultatRequest;
 import com.badgenfc.badge.EncodageService;
 import com.badgenfc.timeclock.PointageHorsLigneRequest;
@@ -116,5 +117,17 @@ public class GatewayController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void pointageHorsLigne(@Valid @RequestBody PointageHorsLigneRequest requete, @AuthenticationPrincipal Passerelle passerelle) {
         pointageService.enregistrerHorsLigne(requete, passerelle);
+    }
+
+    @Operation(summary = "Envoyer un encodage hors ligne", description = "Badge encodé par la passerelle pendant une panne. L'ancien badge est bloqué, le nouveau est crée")
+    @ApiResponse(responseCode = "204", description = "Badge enregistré, ou déjà reçu")
+    @ApiResponse(responseCode = "400", description = "Requête mal formé")
+    @ApiResponse(responseCode = "401", description = "Clé d'API absente ou invalide")
+    @ApiResponse(responseCode = "404", description = "Ancien badge introuvable")
+    @ApiResponse(responseCode = "409", description = "Le salarié ou la carte a déjà un badge actif")
+    @PostMapping("/encodages/hors-ligne")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void encodageHorsLigne(@Valid @RequestBody EncodageHorsLigneRequest requete) {
+        encodageService.enregistrerHorsLigne(requete);
     }
 }
