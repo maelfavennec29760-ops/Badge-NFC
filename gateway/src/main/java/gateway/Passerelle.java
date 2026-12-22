@@ -127,14 +127,8 @@ public class Passerelle implements CommandLineRunner {
             return;
         }
         try {
-            int total = FormatBadge.BLOCS.length * 2; // Écriture + vérification
-            AtomicInteger fait = new AtomicInteger();
-            lecteur.ecrireContenuBadge(demande.contenu(),
-                    () -> affichage.progression("Écriture", fait.incrementAndGet(), total));
-            String relu = lecteur.lireContenuBadge(
-                    () -> affichage.progression("Vérification", fait.incrementAndGet(), total));
-            if (relu.equals(demande.contenu())) {
-                String uid = lecteur.lireUid();
+            String uid = ecrireEtVerifie(demande.contenu());
+            if (uid != null) {
                 if (transmettre(ResultatEncodage.reussite(demande.badgeUuid(), uid))) {
                     log.info("Badge encodé et vérifié pour {} (carte {})", demande.nomAffiche(), uid);
                     affichage.encodageReussi(demande.nomAffiche());
@@ -158,8 +152,38 @@ public class Passerelle implements CommandLineRunner {
         lecteur.attendreRetrait(0);
     }
 
+    // Fabrique et écrit un nouveau badge sans le serveur, à la place de l'ancien
+    private void encoderHorsLigne(DroitBadge ancien) throws CardException {
+        UUID nouveauUuid = UUID.randomUUID();
+        String contenu = signature.signer(nouveauUuid.toString());
+        affichage.encodage(ancien.salarie(), contenu);
+        if (!lecteur.attendreCarte(DELAI_ENCODAGE_MS)) {
+            affichage.encodageEchoue("Aucune carte posée");
+            return;
+        }
+        try {
+            String uid = ecrireEtVerifie(contenu);
+            if (uid == null) {
+                affichage.encodageEchoue("Vérification échouée");
+                lecteur.signalerRefuse();
+            } else {
+                droitsLocaux.remplacerBadge(ancien, nouveauUuid, uid);
+                log.info("Badge encodé hors ligne pour {} (carte {})", ancien.salarie(), uid);
+                affichage.encodageReussi(ancien.salarie());
+                lecteur.signalerAutorise();
+            }
+        } catch (CardException e) {
+            log.warn("Écriture impossible : {}", e.getMessage());
+            affichage.encodageEchoue("Carte retirée trop tôt");
+        } catch (DataAccessException e) {
+            log.error("Badge écrit mais non enregistré : {}", e.getMessage());
+            affichage.encodageEchoue("Carte écrite mais non enregistrée");
+        }
+        lecteur.attendreRetrait(0);
+    }
+
     // Encodage au clavier, quand le serveur est en panne : remplace un badge perdu
-    private void encoderManuellement() {
+    private void encoderManuellement() throws CardException {
         if (!etat.horsLigne()) {
             System.out.println("  Serveur en ligne : encodez le badge depuis le site web");
             return;
@@ -172,7 +196,7 @@ public class Passerelle implements CommandLineRunner {
         }
         DroitBadge ancien = menu.choisirSalarie(droitsLocaux.listerRemplacable());
         if (ancien == null) return;
-        System.out.println("  Badge à remplacer : " + ancien.salarie());
+        encoderHorsLigne(ancien);
     }
 
     // Construit la demande selon le mode, et l'envoie au serveur
@@ -276,5 +300,16 @@ public class Passerelle implements CommandLineRunner {
         } catch (DataAccessException e) {
             throw new ServeurException("Pointage hors ligne non enregistré", e);
         }
+    }
+
+    // Ecrit la carte posée, puis la relit. Renvoie son UID, ou null si la relecture ne correspond pas
+    private String ecrireEtVerifie(String contenu) throws CardException {
+        int total = FormatBadge.BLOCS.length * 2; // Ecriture + vérification
+        AtomicInteger fait = new AtomicInteger();
+        lecteur.ecrireContenuBadge(contenu,
+                () -> affichage.progression("Écriture", fait.incrementAndGet(), total));
+        String relu = lecteur.lireContenuBadge(
+                () -> affichage.progression("Vérification", fait.incrementAndGet(), total));
+        return relu.equals(contenu) ? lecteur.lireUid() : null;
     }
 }

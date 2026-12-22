@@ -50,6 +50,17 @@ public class DroitsLocaux {
                 badgeUuid.toString()).stream().findFirst();
     }
 
+    // Bloque l'ancien badge et donne ses droits au nouveau. Tout réussi, ou rien ne change
+    @Transactional
+    public void remplacerBadge(DroitBadge ancien, UUID nouveauUuid, String uidCarte) {
+        jdbc.update("UPDATE droit_badge SET bloque = 1 WHERE badge_uuid = ?", ancien.badgeUuid().toString());
+        jdbc.update("INSERT INTO droit_badge (badge_uuid, uid_carte, bloque, salarie, actif, acces_dimanche) VALUES (?, ?, ?, ?, ?, ?)",
+                nouveauUuid.toString(), uidCarte, false, ancien.salarie(), ancien.actif(), ancien.accesDimanche());
+        for (Integer numeroPorte : ancien.portes()) {
+            jdbc.update("INSERT INTO droit_porte (badge_uuid, numero_porte) VALUES (?, ?)", nouveauUuid.toString(), numeroPorte);
+        }
+    }
+
     // Les badges qu'on peut remplacer hors ligne : salarié actif, badge non bloqué
     public List<DroitBadge> listerRemplacable() {
         List<String> identifiants = jdbc.queryForList(
