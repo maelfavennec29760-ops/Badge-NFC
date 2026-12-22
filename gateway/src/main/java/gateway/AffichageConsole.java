@@ -88,7 +88,7 @@ public class AffichageConsole implements Affichage {
         if(enLigne) {
             bandeau(VERT, "EN LIGNE", "Connecté au serveur");
         } else {
-            bandeau(ROUGE, "HORS LIGNE", "Serveur injoignable");
+            bandeau(ROUGE, "HORS LIGNE", "Serveur injoignable", "Badge perdu ? Tapez E puis Entrée");
         }
     }
 

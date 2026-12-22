@@ -19,4 +19,9 @@ public class EtatServeur {
         enLigne = nouvelEtat;
         affichage.etatServeur(nouvelEtat);
     }
+
+    // Vrai seulement si on SAIT que le serveur ne répond pas
+    public synchronized boolean horsLigne() {
+        return enLigne != null && !enLigne;
+    }
 }

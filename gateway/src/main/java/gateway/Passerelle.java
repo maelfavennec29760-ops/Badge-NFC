@@ -28,11 +28,12 @@ public class Passerelle implements CommandLineRunner {
     private final EtatServeur etat;
     private final FileAttente fileAttente;
     private final SignatureBadge signature;
+    private final DroitsLocaux droitsLocaux;
     private ModeFonctionnement mode;
 
     private static final long DELAI_ENCODAGE_MS = 30_000;
 
-    public Passerelle(LecteurNfc lecteur, MenuDemarrage menu, ConfigPasserelle configPasserelle, ClientServeur client, Affichage affichage, FluxServeur flux, DecisionLocale decisionLocale, EtatServeur etat, FileAttente fileAttente, SignatureBadge signature) {
+    public Passerelle(LecteurNfc lecteur, MenuDemarrage menu, ConfigPasserelle configPasserelle, ClientServeur client, Affichage affichage, FluxServeur flux, DecisionLocale decisionLocale, EtatServeur etat, FileAttente fileAttente, SignatureBadge signature, DroitsLocaux droitsLocaux) {
         this.lecteur = lecteur;
         this.menu = menu;
         this.configPasserelle = configPasserelle;
@@ -43,6 +44,7 @@ public class Passerelle implements CommandLineRunner {
         this.etat = etat;
         this.fileAttente = fileAttente;
         this.signature = signature;
+        this.droitsLocaux = droitsLocaux;
     }
 
     @Override
@@ -83,6 +85,10 @@ public class Passerelle implements CommandLineRunner {
             if (demande != null) {
                 encoder(demande);
                 continue; // On repart pour un tour, en mode normal
+            }
+            if (menu.entreeAppuyee()) {
+                encoderManuellement();
+                continue;
             }
             if (lecteur.attendreCarte(1000)) {
                 try {
@@ -150,6 +156,23 @@ public class Passerelle implements CommandLineRunner {
             lecteur.signalerRefuse();
         }
         lecteur.attendreRetrait(0);
+    }
+
+    // Encodage au clavier, quand le serveur est en panne : remplace un badge perdu
+    private void encoderManuellement() {
+        if (!etat.horsLigne()) {
+            System.out.println("  Serveur en ligne : encodez le badge depuis le site web");
+            return;
+        }
+        if (!configPasserelle.pinCorrect(menu.demanderPin())) {
+            log.warn("Encodage manuel refusé : PIN incorrect");
+            affichage.encodageEchoue("PIN incorrect");
+            pause(3000); // Délai pour éviter le brute force agréssif
+            return;
+        }
+        DroitBadge ancien = menu.choisirSalarie(droitsLocaux.listerRemplacable());
+        if (ancien == null) return;
+        System.out.println("  Badge à remplacer : " + ancien.salarie());
     }
 
     // Construit la demande selon le mode, et l'envoie au serveur

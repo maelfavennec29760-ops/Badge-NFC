@@ -48,6 +48,11 @@ public class SignatureBadge {
         }
     }
 
+    // Fabrique le contenu à écrire sur la carte : "identifiant.signature"
+    public String signer(String identifiant) {
+        return identifiant + "." + calculerSignature(identifiant);
+    }
+
     // Calcule la signature HMAC d'un identifiant, encodée en texte
     private String calculerSignature(String identifiant) {
         try {

@@ -49,4 +49,14 @@ public class DroitsLocaux {
                         portes),
                 badgeUuid.toString()).stream().findFirst();
     }
+
+    // Les badges qu'on peut remplacer hors ligne : salarié actif, badge non bloqué
+    public List<DroitBadge> listerRemplacable() {
+        List<String> identifiants = jdbc.queryForList(
+                "SELECT badge_uuid FROM droit_badge WHERE bloque = 0 AND actif = 1 ORDER BY salarie", String.class);
+        return identifiants.stream()
+                .map(identifiant -> trouver(UUID.fromString(identifiant)))
+                .flatMap(Optional::stream)
+                .toList();
+    }
 }
