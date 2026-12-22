@@ -66,4 +66,18 @@ public class FileAttente {
     public void supprimerPointage(UUID evenementUuid) {
         jdbc.update("DELETE FROM pointage_en_attente WHERE evenement_uuid = ?", evenementUuid.toString());
     }
+
+    // Tous les encodages en attente, du plus ancien au plus récent
+    public List<EncodageHorsLigne> listerEncodages() {
+        return jdbc.query("SELECT * FROM encodage_en_attente ORDER BY id ASC",
+                (ligne, numero) -> new EncodageHorsLigne(
+                        UUID.fromString(ligne.getString("badge_uuid")),
+                        UUID.fromString(ligne.getString("ancien_badge_uuid")),
+                        ligne.getString("uid_carte")));
+    }
+
+    // Retire un encodage, une fois reçu par le serveur
+    public void supprimerEncodage(UUID badgeUuid) {
+        jdbc.update("DELETE FROM encodage_en_attente WHERE badge_uuid = ?", badgeUuid.toString());
+    }
 }

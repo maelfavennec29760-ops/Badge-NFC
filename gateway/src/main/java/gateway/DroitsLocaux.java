@@ -59,6 +59,8 @@ public class DroitsLocaux {
         for (Integer numeroPorte : ancien.portes()) {
             jdbc.update("INSERT INTO droit_porte (badge_uuid, numero_porte) VALUES (?, ?)", nouveauUuid.toString(), numeroPorte);
         }
+        jdbc.update("INSERT INTO encodage_en_attente (badge_uuid, ancien_badge_uuid, uid_carte) VALUES (?, ?, ?)",
+                nouveauUuid.toString(), ancien.badgeUuid().toString(), uidCarte);
     }
 
     // Les badges qu'on peut remplacer hors ligne : salarié actif, badge non bloqué

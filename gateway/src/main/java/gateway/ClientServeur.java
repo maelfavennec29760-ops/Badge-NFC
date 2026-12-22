@@ -85,6 +85,10 @@ public class ClientServeur {
         deposer("/api/gateway/pointages/hors-ligne", pointage);
     }
 
+    public void envoyerEncodageHorsLigne(EncodageHorsLigne encodage) throws ServeurException {
+        deposer("/api/gateway/encodages/hors-ligne", encodage);
+    }
+
     // Méthodes internes
 
     private ReponseServeur envoyer(String chemin, Object demande) throws ServeurException {

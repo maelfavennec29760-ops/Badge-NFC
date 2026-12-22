@@ -19,6 +19,18 @@ public class RenvoiPassage {
     // Envoie les passages en attente. Appelé au retour du serveur, et toutes les minutes par sécurité
     @Scheduled(fixedDelay = 60_000)
     public synchronized void renvoyer() {
+        for (EncodageHorsLigne encodage : fileAttente.listerEncodages()) {
+            try {
+                client.envoyerEncodageHorsLigne(encodage);
+                fileAttente.supprimerEncodage(encodage.badgeUuid());
+                log.info("Encodage hors ligne transmis : {}", encodage.badgeUuid());
+            } catch (ServeurInjoignableException e) {
+                log.info("Envoi interrompu, le serveur est de nouveau injoignable");
+                return;
+            } catch (ServeurException e) {
+                log.error("Encodage {} refusé par le serveur : {}", encodage.badgeUuid(), e.getMessage());
+            }
+        }
         for (PassageHorsLigne passage : fileAttente.lister()) {
             try {
                 client.envoyerPassageHorsLigne(passage);

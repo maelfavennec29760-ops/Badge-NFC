@@ -32,3 +32,10 @@ CREATE TABLE IF NOT EXISTS pointage_en_attente (
                                                    horodatage     TEXT NOT NULL,
                                                    badge_uuid     TEXT NOT NULL
 );
+-- Les badges encodés hors ligne, en attente d'envoi au serveur
+CREATE TABLE IF NOT EXISTS encodage_en_attente (
+                                                   id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+                                                   badge_uuid         TEXT NOT NULL UNIQUE,
+                                                   ancien_badge_uuid  TEXT NOT NULL,
+                                                   uid_carte          TEXT NOT NULL
+);
