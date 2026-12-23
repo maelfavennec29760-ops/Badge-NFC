@@ -41,6 +41,9 @@ app:
     tolerance-retard: 0m
     duree-jour: 7h
     duree-semaine: 35h
+  purge:
+    journal: 3m
+    pointages: 5y
 
 logging:
   level:

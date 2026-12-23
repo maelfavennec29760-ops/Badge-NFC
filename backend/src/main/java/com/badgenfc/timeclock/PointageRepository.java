@@ -2,6 +2,7 @@ package com.badgenfc.timeclock;
 
 import com.badgenfc.access.JournalAcces;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -38,4 +39,8 @@ public interface PointageRepository extends JpaRepository<Pointage, Long> {
 
     // Dernier pointage d'un salarié AVANT une heure donnée, pour un pointage reçu en retard
     Optional<Pointage> findFirstByUtilisateurIdAndHorodatageBeforeOrderByHorodatageDesc(Long utilisateur, Instant horodatage);
+
+    @Modifying
+    @Query("DELETE FROM Pointage p WHERE p.horodatage < :limite")
+    int supprimerPointages(@Param("limite") Instant limite);
 }
