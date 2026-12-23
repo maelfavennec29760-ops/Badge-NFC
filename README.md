@@ -1,5 +1,7 @@
 # Badge NFC — Pointeuse & contrôle d'accès
 
+[![CI](https://github.com/maelfavennec29760-ops/Badge-NFC/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/maelfavennec29760-ops/Badge-NFC/actions/workflows/ci.yml)
+
 Système de badges NFC (ACR122U) : contrôle d'accès aux portes et pointeuse,
 avec mode hors ligne.
 
