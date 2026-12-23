@@ -16,6 +16,32 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+      
+  backend:
+    build: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy # Attend que la base réponde
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      ADMIN_IDENTIFIANT: ${ADMIN_IDENTIFIANT}
+      ADMIN_MOT_DE_PASSE: ${ADMIN_MOT_DE_PASSE}
+      BADGE_SECRET: ${BADGE_SECRET}
+    ports:
+      - "8080:8080" # Pour la passerelle, qui tourne sur ton PC
+    volumes:
+      - ./backend/uploads:/app/uploads # Garde les photos
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
 
 volumes:
   pgdata:
