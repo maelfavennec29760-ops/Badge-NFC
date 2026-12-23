@@ -100,7 +100,7 @@ java -jar target/gateway-0.0.1-SNAPSHOT.jar
 
 ## Tests
 
-- **43 tests** côté back : règles d'accès, signature, calcul des heures et tests d'intégration de l'API.
+- **45 tests** côté back : règles d'accès, signature, calcul des heures, purge des données et tests d'intégration de l'API.
 - **Testcontainers** démarre un vrai PostgreSQL, car certaines règles reposent sur des index propres à cette base.
 - **GitHub Actions** lance à chaque push les tests du back, le lint et le build du front, puis la compilation et le test de la passerelle.
 
@@ -119,7 +119,7 @@ cd backend
 
 - La carte ne contient aucun nom, seulement un identifiant aléatoire signé.
 - L'interface, les photos et l'historique sont réservés aux administrateurs connectés. Pour fonctionner hors ligne, la passerelle garde aussi le nom des salariés et leurs droits.
-- La suppression automatique des anciennes données est prévue, mais pas encore développée.
+- Chaque nuit, les passages de plus de 3 mois et les pointages de plus de 5 ans sont supprimés, d'après les durées indiquées par la CNIL. Elles se règlent dans `application.yaml`.
 
 Tous les salariés du jeu de démo sont fictifs.
 
@@ -127,4 +127,4 @@ Tous les salariés du jeu de démo sont fictifs.
 
 - **MIFARE Classic** est une technologie ancienne, dont la protection a été cassée. En production, il faudrait des cartes plus sûres, comme les DESFire.
 - **La passerelle possède la clé de signature** pour fonctionner hors ligne : un poste volé obligerait à changer cette clé et à réencoder les badges.
-- **À venir** : purge des anciennes données, simulation de panne depuis le site et détection des parcours incohérents (un salarié qui atteint une zone sans avoir badgé à la précédente).
+- **À venir** : simulation de panne depuis le site et alerte de sécurité quand un salarié atteint une zone sensible sans avoir badgé à la zone précédente. L'alerte ne comparerait que les deux derniers passages, sans suivre les déplacements.
