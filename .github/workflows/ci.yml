@@ -1,0 +1,27 @@
+name: CI
+
+# Quand lancer le workflow
+on:
+  push:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Tests du back
+    runs-on: ubuntu-latest # Machine neuve, avec Docker déjà installé
+    defaults:
+      run:
+        working-directory: backend # Les commandes se lancent ici
+    steps:
+      # Récupère ton code
+      - uses: actions/checkout@v7
+
+      # Installe Java
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven # Garde les dépendances d'un push à l'autre
+
+      - name: Compiler et tester
+        run: ./mvnw -B verify
