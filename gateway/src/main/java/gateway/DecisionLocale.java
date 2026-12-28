@@ -2,6 +2,7 @@ package gateway;
 
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -11,10 +12,12 @@ import java.util.UUID;
 public class DecisionLocale {
     private final SignatureBadge signature;
     private final DroitsLocaux droitsLocaux;
+    private final Clock horloge;
 
-    public DecisionLocale(SignatureBadge signature, DroitsLocaux droitsLocaux){
+    public DecisionLocale(SignatureBadge signature, DroitsLocaux droitsLocaux, Clock horloge){
         this.signature = signature;
         this.droitsLocaux = droitsLocaux;
+        this.horloge = horloge;
     }
 
     public ReponseServeur decider(String contenuBadge, String uidCarte, Integer numeroPorte) {
@@ -55,7 +58,7 @@ public class DecisionLocale {
             return refus("ACCES_NON_AUTORISE", droit.salarie());
         }
         //7 - Accès le dimanche ? sinon "FERMETURE_DIMANCHE"
-        boolean dimanche = LocalDate.now().getDayOfWeek() == DayOfWeek.SUNDAY;
+        boolean dimanche = LocalDate.now(horloge).getDayOfWeek() == DayOfWeek.SUNDAY;
         if(dimanche && !droit.accesDimanche()) {
             return refus("FERMETURE_DIMANCHE", droit.salarie());
         }

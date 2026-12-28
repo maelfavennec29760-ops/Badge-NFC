@@ -43,7 +43,7 @@ class DecisionAccesServiceTest {
     private BadgeRepository badgeRepository;
 
     // Vraie signature, avec une clé réservée aux tests
-    private final SignatureBadge signature = new SignatureBadge("Lmv5zudMI5iGJU4HI3kUPyGWDd8XnRuUY6jIkQsjlTI=");
+    private final SignatureBadge signature = new SignatureBadge("cle-de-test-uniquement");
 
     private Zone atelier;
     private Porte porteAtelier;

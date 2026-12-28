@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class SignatureBadgeTest {
     // Clé de test
-    private final SignatureBadge signature = new SignatureBadge("Lmv5zudMI5iGJU4HI3kUPyGWDd8XnRuUY6jIkQsjlTI=");
+    private final SignatureBadge signature = new SignatureBadge("cle-de-test-uniquement");
 
     @Test
     void un_badge_signe_est_accepte() {
@@ -23,7 +23,7 @@ class SignatureBadgeTest {
 
     @Test
     void une_signature_d_une_autre_cle_est_refusee() {
-        SignatureBadge autreCle = new SignatureBadge("Lmv5zudMI5i0OPjUY3kUPyGWDd8XnRuUY6jIkQsjlTI=");
+        SignatureBadge autreCle = new SignatureBadge("une-autre-cle");
         String contenu = autreCle.signer("BADGE-0042");
 
         assertThat(signature.verifier(contenu)).isEmpty();
