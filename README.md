@@ -6,6 +6,8 @@ Un système de badges NFC pour une usine : ouvrir les portes, pointer ses heures
 
 Projet personnel réalisé avec un vrai lecteur NFC (ACR122U) et de vraies cartes MIFARE Classic.
 
+**[Voir la présentation et la vidéo de démo](https://badge-nfc.maelfc.me)**
+
 ![Plan de l'usine : la porte 6 s'allume en vert après un passage autorisé](docs/captures/plan-usine.png)
 
 ## Fonctionnalités
